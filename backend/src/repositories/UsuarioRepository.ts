@@ -1,16 +1,10 @@
 import { bd } from "../config/db";
+import type { RepositorioUsuarios, UsuarioFila } from "../interfaces/repositorios";
 import type { Perfil, Rol } from "../tipos";
 import type { Consulta } from "./consulta";
 
-export interface UsuarioFila {
-  id: string;
-  nombre: string;
-  email: string;
-  telefono: string | null;
-  negocio: string | null;
-  rol: Rol;
-  password_hash: string;
-}
+export type { UsuarioFila };
+
 
 export const aPerfil = (f: UsuarioFila): Perfil => ({
   id: f.id,
@@ -21,7 +15,7 @@ export const aPerfil = (f: UsuarioFila): Perfil => ({
   rol: f.rol,
 });
 
-export class UsuarioRepository {
+export class UsuarioRepository implements RepositorioUsuarios {
   async buscarPorEmail(email: string, c: Consulta = bd): Promise<UsuarioFila | null> {
     const r = await c.query<UsuarioFila>("select * from trucha.usuarios where email = $1", [email]);
     return r.rows[0] ?? null;

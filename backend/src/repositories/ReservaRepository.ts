@@ -1,10 +1,11 @@
 import { bd } from "../config/db";
-import type { EstadoReserva, MetodoPago, Reserva } from "../tipos";
+import type { DatosGuardarReserva, RepositorioReservas } from "../interfaces/repositorios";
+import type { EstadoReserva, Reserva } from "../tipos";
 import type { Consulta } from "./consulta";
 
 const SELECT_RESERVA = `
   select r.id, r.usuario_id, r.lote_id, r.cantidad, r.total, r.metodo_pago, r.requiere_factura,
-         r.factura_nombre, r.factura_identificacion, r.factura_email, r.ubicacion_entrega,
+         r.factura_nombre, r.factura_identificacion, r.factura_email, r.ubicacion_entrega, r.latitud, r.longitud,
          r.fecha_entrega_estimada, r.comprobante_path, r.estado,
          l.codigo as lote_codigo, l.producto, u.nombre as usuario_nombre, u.negocio
   from trucha.reservas r
@@ -24,6 +25,8 @@ function aReserva(f: any): Reserva {
     facturaIdentificacion: f.factura_identificacion ?? "",
     facturaEmail: f.factura_email ?? "",
     ubicacionEntrega: f.ubicacion_entrega,
+    latitud: f.latitud ?? null,
+    longitud: f.longitud ?? null,
     fechaEntregaEstimada: f.fecha_entrega_estimada,
     comprobantePath: f.comprobante_path,
     estado: f.estado,
@@ -34,18 +37,10 @@ function aReserva(f: any): Reserva {
   };
 }
 
-export interface DatosGuardarReserva {
-  cantidad: number;
-  total: number;
-  metodoPago: MetodoPago;
-  requiereFactura: boolean;
-  facturaNombre: string | null;
-  facturaIdentificacion: string | null;
-  facturaEmail: string | null;
-  ubicacionEntrega: string;
-}
+// El contrato vive en interfaces/repositorios.ts; se re-exporta para no romper importaciones anteriores.
+export type { DatosGuardarReserva };
 
-export class ReservaRepository {
+export class ReservaRepository implements RepositorioReservas {
   async todas(c: Consulta = bd): Promise<Reserva[]> {
     const r = await c.query(`${SELECT_RESERVA} order by r.created_at desc`);
     return r.rows.map(aReserva);
@@ -64,10 +59,10 @@ export class ReservaRepository {
   async crear(d: DatosGuardarReserva & { usuarioId: string; loteId: string }, c: Consulta = bd): Promise<string> {
     const r = await c.query(
       `insert into trucha.reservas (usuario_id, lote_id, cantidad, total, metodo_pago, requiere_factura,
-         factura_nombre, factura_identificacion, factura_email, ubicacion_entrega)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+         factura_nombre, factura_identificacion, factura_email, ubicacion_entrega, latitud, longitud)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
       [d.usuarioId, d.loteId, d.cantidad, d.total, d.metodoPago, d.requiereFactura,
-       d.facturaNombre, d.facturaIdentificacion, d.facturaEmail, d.ubicacionEntrega],
+       d.facturaNombre, d.facturaIdentificacion, d.facturaEmail, d.ubicacionEntrega, d.latitud, d.longitud],
     );
     return r.rows[0].id;
   }
@@ -80,9 +75,10 @@ export class ReservaRepository {
     const r = await c.query(
       `update trucha.reservas set cantidad=$2, total=$3, metodo_pago=$4, requiere_factura=$5,
          factura_nombre=$6, factura_identificacion=$7, factura_email=$8, ubicacion_entrega=$9,
-         estado=$10, fecha_entrega_estimada=$11 where id=$1`,
+         estado=$10, fecha_entrega_estimada=$11, latitud=$12, longitud=$13 where id=$1`,
       [id, d.cantidad, d.total, d.metodoPago, d.requiereFactura, d.facturaNombre,
-       d.facturaIdentificacion, d.facturaEmail, d.ubicacionEntrega, d.estado, d.fechaEntregaEstimada],
+       d.facturaIdentificacion, d.facturaEmail, d.ubicacionEntrega, d.estado, d.fechaEntregaEstimada,
+       d.latitud, d.longitud],
     );
     return (r.rowCount ?? 0) > 0;
   }

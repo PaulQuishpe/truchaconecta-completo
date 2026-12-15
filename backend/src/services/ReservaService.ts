@@ -1,9 +1,8 @@
 import { ErrorHttp } from "../errors";
 import type { Transaccion } from "../repositories/consulta";
-import type { LoteRepository } from "../repositories/LoteRepository";
-import type { DatosGuardarReserva, ReservaRepository } from "../repositories/ReservaRepository";
+import type { DatosGuardarReserva, RepositorioLotes, RepositorioReservas } from "../interfaces/repositorios";
 import type { EstadoReserva, MetodoPago, Reserva, Sesion } from "../tipos";
-import { aNumero, esEmail, esFechaISO, exigir, redondear, texto } from "../validaciones";
+import { aNumero, esEmail, esFechaISO, exigir, leerCoordenadas, redondear, texto } from "../validaciones";
 import type { ComprobanteService } from "./ComprobanteService";
 
 const ESTADOS: EstadoReserva[] = ["pendiente", "confirmada", "entregada", "cancelada"];
@@ -28,8 +27,13 @@ function limpiar(b: Record<string, unknown>): DatosLimpios {
     exigir(esEmail(facturaEmail), "Escribe un correo válido para enviar la factura.");
   }
 
+  // Semana 7: punto GPS de entrega (opcional).
+  const { latitud, longitud } = leerCoordenadas(b);
+
   return {
     cantidad,
+    latitud,
+    longitud,
     metodoPago: b.metodoPago as MetodoPago,
     requiereFactura,
     facturaNombre: requiereFactura ? facturaNombre : null,
@@ -41,8 +45,8 @@ function limpiar(b: Record<string, unknown>): DatosLimpios {
 
 export class ReservaService {
   constructor(
-    private readonly reservas: ReservaRepository,
-    private readonly lotes: LoteRepository,
+    private readonly reservas: RepositorioReservas,
+    private readonly lotes: RepositorioLotes,
     private readonly comprobantes: ComprobanteService,
     private readonly tx: Transaccion,
   ) {}
@@ -51,11 +55,14 @@ export class ReservaService {
     return sesion.rol === "admin" ? this.reservas.todas() : this.reservas.porUsuario(sesion.id);
   }
 
-  /** Devuelve la reserva si existe y la persona tiene permiso para verla. */
+  /**
+   * Devuelve la reserva si existe y la persona tiene permiso para verla.
+   * Semana 6 · PRIVACIDAD: la reserva de OTRO negociante responde 404 (no 403). Así no se
+   * confirma que ese id existe (no se filtra información a quien prueba ids al azar).
+   */
   async obtener(sesion: Sesion, id: string): Promise<Reserva> {
     const reserva = await this.reservas.porId(id);
-    exigir(reserva, "La reserva no existe.", 404);
-    exigir(sesion.rol === "admin" || reserva.usuarioId === sesion.id, "No tienes acceso a esta reserva.", 403);
+    exigir(reserva && (sesion.rol === "admin" || reserva.usuarioId === sesion.id), "La reserva no existe.", 404);
     return reserva;
   }
 

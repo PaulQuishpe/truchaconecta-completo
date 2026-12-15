@@ -1,11 +1,12 @@
 import { bd } from "../config/db";
-import type { Lote, NuevoLote } from "../tipos";
+import type { RepositorioLotes } from "../interfaces/repositorios";
+import type { FiltrosLotes, Lote, NuevoLote } from "../tipos";
 import type { Consulta } from "./consulta";
 
 // El lote con lo que queda sin reservar (las reservas canceladas no cuentan).
 const SELECT_LOTE = `
   select l.id, l.codigo, l.producto, l.origen, l.cantidad_total, l.precio_unitario,
-         l.fecha_importacion, l.fecha_llegada_estimada, l.estado, l.doc_sanitaria,
+         l.fecha_importacion, l.fecha_llegada_estimada, l.estado, l.doc_sanitaria, l.foto_path,
          (l.cantidad_total - coalesce((select sum(r.cantidad)::int from trucha.reservas r
            where r.lote_id = l.id and r.estado <> 'cancelada'), 0)) as disponible
   from trucha.lotes l`;
@@ -23,10 +24,11 @@ function aLote(f: any): Lote {
     estado: f.estado,
     docSanitaria: f.doc_sanitaria ?? "",
     disponible: f.disponible,
+    foto: f.foto_path ?? null,
   };
 }
 
-export class LoteRepository {
+export class LoteRepository implements RepositorioLotes {
   async todos(c: Consulta = bd): Promise<Lote[]> {
     const r = await c.query(`${SELECT_LOTE} order by l.fecha_llegada_estimada, l.codigo`);
     return r.rows.map(aLote);
@@ -35,6 +37,33 @@ export class LoteRepository {
   async porId(id: string, c: Consulta = bd): Promise<Lote | null> {
     const r = await c.query(`${SELECT_LOTE} where l.id = $1`, [id]);
     return r.rows[0] ? aLote(r.rows[0]) : null;
+  }
+
+  /** Semana 6: búsqueda por texto y estado, paginada en la base (LIMIT / OFFSET). */
+  async buscar(filtros: FiltrosLotes, limite: number, desplazamiento: number): Promise<{ total: number; lotes: Lote[] }> {
+    // Los parámetros ($1, $2) evitan la inyección SQL: el texto nunca se pega dentro de la consulta.
+    const patron = filtros.texto ? `%${filtros.texto}%` : null;
+    const donde = `where ($1::text is null or l.codigo ilike $1 or l.producto ilike $1)
+                     and ($2::text is null or l.estado = $2)`;
+    const total = await bd.query(`select count(*)::int as total from trucha.lotes l ${donde}`, [patron, filtros.estado ?? null]);
+    const filas = await bd.query(
+      `${SELECT_LOTE} ${donde} order by l.fecha_llegada_estimada, l.codigo limit $3 offset $4`,
+      [patron, filtros.estado ?? null, limite, desplazamiento],
+    );
+    return { total: total.rows[0].total, lotes: filas.rows.map(aLote) };
+  }
+
+  async existeCodigo(codigo: string, excluirId: string | null = null): Promise<boolean> {
+    const r = await bd.query(
+      "select 1 from trucha.lotes where upper(codigo) = upper($1) and ($2::uuid is null or id <> $2::uuid) limit 1",
+      [codigo, excluirId],
+    );
+    return r.rows.length > 0;
+  }
+
+  async guardarFoto(id: string, ruta: string | null): Promise<boolean> {
+    const r = await bd.query("update trucha.lotes set foto_path = $2 where id = $1", [id, ruta]);
+    return (r.rowCount ?? 0) > 0;
   }
 
   /** Bloquea la fila hasta terminar la transacción: evita sobre-reservas simultáneas. */

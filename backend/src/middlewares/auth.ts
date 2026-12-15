@@ -19,6 +19,8 @@ export const verificarToken: RequestHandler = (req: Request, _res: Response, nex
   const token = cabecera.startsWith("Bearer ") ? cabecera.slice(7) : "";
   try {
     const datos = jwt.verify(token, env.jwtSecret) as jwt.JwtPayload;
+    // Un refresh NO sirve como token de acceso (semana 6): solo se acepta en /auth/token/refrescar.
+    if (datos.tipo === "refresh") throw new Error("se envió un refresh como acceso");
     if (typeof datos.sub !== "string" || (datos.rol !== "admin" && datos.rol !== "negociante")) {
       throw new Error("token sin datos de sesión");
     }

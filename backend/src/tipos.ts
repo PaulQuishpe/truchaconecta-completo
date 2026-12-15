@@ -28,6 +28,22 @@ export interface NuevoLote {
 export interface Lote extends NuevoLote {
   id: string;
   disponible: number;
+  /** Semana 7: ruta relativa de la foto en la carpeta de medios (la API la devuelve como URL completa). */
+  foto: string | null;
+}
+
+/** Semana 6: filtros de búsqueda de lotes (GET /api/lotes?search=&estado=&page=). */
+export interface FiltrosLotes {
+  texto?: string | null;
+  estado?: EstadoLote | null;
+}
+
+/** Semana 6: respuesta paginada, con la misma forma que usa Django REST Framework. */
+export interface Pagina<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
 }
 
 export interface Reserva {
@@ -42,6 +58,9 @@ export interface Reserva {
   facturaIdentificacion: string;
   facturaEmail: string;
   ubicacionEntrega: string;
+  /** Semana 7: punto GPS de entrega (opcional; se llena con «Usar mi ubicación»). */
+  latitud: number | null;
+  longitud: number | null;
   fechaEntregaEstimada: string | null;
   comprobantePath: string | null;
   estado: EstadoReserva;
