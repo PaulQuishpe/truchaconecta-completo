@@ -5,12 +5,13 @@ import { BloqueoBiometrico } from "@/modules/perifericos/presentation/components
 import { colores } from "@/shared/theme/colores";
 
 export default function AppLayout() {
-  const { cerrarSesion } = useAuth();
+  const { cerrarSesion, sesionRestaurada } = useAuth();
 
-  // Semana 7: con sesión iniciada, al abrir la app se pide huella o rostro (si el teléfono
-  // los tiene registrados). Si la persona no se identifica, puede reintentar o cerrar sesión.
+  // Semana 7: si la sesión estaba guardada, al ABRIR la app se pide huella o rostro (si el
+  // teléfono los tiene registrados). Justo después de escribir la contraseña no se pide.
+  // Si la persona no se identifica, puede reintentar o cerrar sesión.
   return (
-    <BloqueoBiometrico alSalir={() => void cerrarSesion()}>
+    <BloqueoBiometrico activo={sesionRestaurada} alSalir={() => void cerrarSesion()}>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colores.primario },

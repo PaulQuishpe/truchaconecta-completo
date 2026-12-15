@@ -18,11 +18,13 @@ type Props = {
   children: ReactNode;
   /** Qué hacer si la persona no puede identificarse (cerrar la sesión). */
   alSalir: () => void;
+  /** false = no pedir huella (por ejemplo, justo después de iniciar sesión con contraseña). */
+  activo?: boolean;
   servicio?: Pick<ServicioBiometria, "desbloquear">;
 };
 
-export function BloqueoBiometrico({ children, alSalir, servicio = servicioBiometria }: Props) {
-  const [estado, setEstado] = useState<Estado>("verificando");
+export function BloqueoBiometrico({ children, alSalir, activo = true, servicio = servicioBiometria }: Props) {
+  const [estado, setEstado] = useState<Estado>(activo ? "verificando" : "abierto");
 
   const verificar = useCallback(async () => {
     setEstado("verificando");
@@ -31,8 +33,8 @@ export function BloqueoBiometrico({ children, alSalir, servicio = servicioBiomet
   }, [servicio]);
 
   useEffect(() => {
-    void verificar();
-  }, [verificar]);
+    if (activo) void verificar();
+  }, [activo, verificar]);
 
   if (estado === "abierto") return <>{children}</>;
 

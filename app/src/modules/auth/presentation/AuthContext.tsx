@@ -17,6 +17,8 @@ type AuthCtx = {
   perfil: Perfil | null;
   cargando: boolean;
   esAdmin: boolean;
+  /** Semana 7: true si la sesión se recuperó al ABRIR la app (ahí se pide la huella). */
+  sesionRestaurada: boolean;
   iniciarSesion: (datos: DatosLogin) => Promise<ResultadoIniciarSesion>;
   registrar: (datos: DatosRegistro) => Promise<ResultadoRegistrar>;
   cerrarSesion: () => Promise<void>;
@@ -27,12 +29,16 @@ const Contexto = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [sesionRestaurada, setSesionRestaurada] = useState(false);
 
   // Al abrir la app: si hay una sesión guardada, entra directo.
   useEffect(() => {
     obtenerPerfilActual
       .ejecutar()
-      .then(setPerfil)
+      .then((p) => {
+        setPerfil(p);
+        setSesionRestaurada(p !== null);
+      })
       .catch(() => setPerfil(null))
       .finally(() => setCargando(false));
   }, []);
@@ -43,13 +49,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function iniciarSesion(datos: DatosLogin) {
     const resultado = await casoIniciarSesion.ejecutar(datos);
-    if (resultado.ok) setPerfil(resultado.perfil);
+    if (resultado.ok) {
+      setSesionRestaurada(false); // acaba de escribir su contraseña: no hace falta la huella
+      setPerfil(resultado.perfil);
+    }
     return resultado;
   }
 
   async function registrar(datos: DatosRegistro) {
     const resultado = await registrarNegociante.ejecutar(datos);
-    if (resultado.ok && resultado.perfil) setPerfil(resultado.perfil);
+    if (resultado.ok && resultado.perfil) {
+      setSesionRestaurada(false);
+      setPerfil(resultado.perfil);
+    }
     return resultado;
   }
 
@@ -60,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Contexto.Provider
-      value={{ perfil, cargando, esAdmin: perfil?.rol === "admin", iniciarSesion, registrar, cerrarSesion }}
+      value={{ perfil, cargando, esAdmin: perfil?.rol === "admin", sesionRestaurada, iniciarSesion, registrar, cerrarSesion }}
     >
       {children}
     </Contexto.Provider>
