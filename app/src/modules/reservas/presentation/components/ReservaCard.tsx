@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { servicioCompartir } from "@/modules/perifericos/composicion";
+import { mensajeDeReserva } from "@/modules/perifericos/domain/logica/formatoCompartir";
 import { colores } from "@/shared/theme/colores";
 
 import type { Reserva } from "../../domain/entities/Reserva";
@@ -37,6 +39,20 @@ export function ReservaCard({ reserva, esAdmin, onPress }: Props) {
       <Text style={styles.detalle}>
         Entrega: {reserva.fechaEntregaEstimada ?? "por definir"} · {reserva.ubicacionEntrega}
       </Text>
+      {/* Semana 7: compartir con el enlace a Google Maps del punto de entrega */}
+      <Pressable
+        onPress={() =>
+          void servicioCompartir.compartir(
+            mensajeDeReserva({ ...reserva, latitud: reserva.latitud ?? null, longitud: reserva.longitud ?? null }),
+          )
+        }
+        accessibilityRole="button"
+        accessibilityLabel="Compartir reserva"
+        style={styles.compartir}
+        hitSlop={8}
+      >
+        <Text style={styles.compartirTexto}>Compartir{reserva.latitud != null ? " 📍" : ""}</Text>
+      </Pressable>
     </Pressable>
   );
 }
@@ -57,4 +73,6 @@ const styles = StyleSheet.create({
   cancelada: { color: colores.error },
   texto: { fontSize: 15, color: colores.texto },
   detalle: { fontSize: 13, color: colores.textoSuave },
+  compartir: { alignSelf: "flex-end", marginTop: 6, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: colores.primario },
+  compartirTexto: { color: colores.primario, fontSize: 13, fontWeight: "600" },
 });

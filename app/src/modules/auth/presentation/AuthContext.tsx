@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { alExpirarSesion } from "@/core/api/clienteApi";
+
 import type { Perfil } from "../domain/entities/Perfil";
 import type { DatosLogin, DatosRegistro } from "../domain/rules/validarAuth";
 import {
@@ -34,6 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => setPerfil(null))
       .finally(() => setCargando(false));
   }, []);
+
+  // Semana 6: si el refresh también venció, el cliente HTTP avisa y se vuelve al login.
+  // Stack.Protected se encarga de cambiar de pantalla al quedar "perfil" en null.
+  useEffect(() => alExpirarSesion(() => setPerfil(null)), []);
 
   async function iniciarSesion(datos: DatosLogin) {
     const resultado = await casoIniciarSesion.ejecutar(datos);

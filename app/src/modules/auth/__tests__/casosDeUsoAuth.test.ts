@@ -37,7 +37,7 @@ describe("IniciarSesion", () => {
 });
 
 describe("RegistrarNegociante", () => {
-  const datos: DatosRegistro = { nombre: " Ana Pérez ", email: "ANA@correo.com", password: "secreta", telefono: "0999999999", negocio: "Criadero Ana" };
+  const datos: DatosRegistro = { nombre: " Ana Pérez ", email: "ANA@correo.com", password: "Secreta-2026", telefono: "0999999999", negocio: "Criadero Ana" }; // semana 6: mínimo 8
 
   it("limpia los datos y registra", async () => {
     const repo = new AuthEnMemoria();

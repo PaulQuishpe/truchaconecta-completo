@@ -7,6 +7,9 @@ export type DatosReserva = {
   cantidad: string;
   metodoPago: MetodoPago;
   ubicacionEntrega: string;
+  /** Semana 7: coordenadas como texto (las llena el GPS); opcionales. */
+  latitud?: string;
+  longitud?: string;
   requiereFactura: boolean;
   facturaNombre: string;
   facturaIdentificacion: string;
@@ -27,6 +30,16 @@ export function validarReserva(d: DatosReserva, ctx: ContextoValidacion): Errore
   if (!METODOS_PAGO.includes(d.metodoPago)) errores.metodoPago = "Elige un método de pago.";
   if (d.ubicacionEntrega.trim().length < 10) {
     errores.ubicacionEntrega = "Escribe la dirección de entrega con al menos 10 caracteres (ciudad, calle y referencia).";
+  }
+
+  // Semana 7: el punto GPS es opcional, pero si se escribe debe estar completo y en rango.
+  const lat = (d.latitud ?? "").trim();
+  const lon = (d.longitud ?? "").trim();
+  if (lat || lon) {
+    const nLat = Number(lat);
+    const nLon = Number(lon);
+    if (!lat || !Number.isFinite(nLat) || nLat < -90 || nLat > 90) errores.latitud = "La latitud debe estar entre -90 y 90.";
+    if (!lon || !Number.isFinite(nLon) || nLon < -180 || nLon > 180) errores.longitud = "La longitud debe estar entre -180 y 180.";
   }
 
   if (d.requiereFactura) {
@@ -58,6 +71,8 @@ export function limpiarReserva(d: DatosReserva): DatosReserva {
     cantidad: d.cantidad.trim(),
     metodoPago: d.metodoPago,
     ubicacionEntrega: d.ubicacionEntrega.trim(),
+    latitud: (d.latitud ?? "").trim().replace(",", "."),
+    longitud: (d.longitud ?? "").trim().replace(",", "."),
     requiereFactura: d.requiereFactura,
     facturaNombre: d.requiereFactura ? d.facturaNombre.trim() : "",
     facturaIdentificacion: d.requiereFactura ? d.facturaIdentificacion.trim() : "",

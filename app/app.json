@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "truchaconecta-integrador",
+    "name": "TruchaConecta",
     "slug": "truchaconecta-integrador",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,11 @@
     "scheme": "truchaconectaintegrador",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "ec.edu.yavirac.truchaconecta",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Se usa para confirmar tu identidad al abrir TruchaConecta."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +21,18 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "ec.edu.yavirac.truchaconecta",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ]
     },
     "web": {
       "output": "server",
@@ -31,6 +46,43 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "TruchaConecta usa la cámara para escanear el QR o el código de barras de un lote.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TruchaConecta accede a tus fotos para adjuntarlas a un lote o a un comprobante.",
+          "cameraPermission": "TruchaConecta usa la cámara para fotografiar lotes y comprobantes.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TruchaConecta usa tu ubicación para registrar el punto de entrega de una reserva."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Se usa para confirmar tu identidad al abrir TruchaConecta."
+        }
+      ],
+      "expo-notifications",
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],

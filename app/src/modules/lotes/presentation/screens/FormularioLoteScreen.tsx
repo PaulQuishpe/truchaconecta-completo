@@ -1,6 +1,10 @@
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
+import { servicioCompartir } from "@/modules/perifericos/composicion";
+import { enlaceDeLote } from "@/modules/perifericos/domain/logica/interpretarCodigo";
+import { mensajeDeLote } from "@/modules/perifericos/domain/logica/formatoCompartir";
+import { PanelFoto } from "@/modules/perifericos/presentation/components/PanelFoto";
 import { Boton } from "@/shared/components/Boton";
 import { CampoTexto } from "@/shared/components/CampoTexto";
 import { Chips } from "@/shared/components/Chips";
@@ -12,7 +16,8 @@ import { useFormularioLote } from "../hooks/useFormularioLote";
 
 export function FormularioLoteScreen({ id }: { id?: string }) {
   const { esAdmin } = useAuth();
-  const { datos, errores, errorGeneral, cargando, guardando, cambiar, guardar, eliminar } = useFormularioLote(id);
+  const { datos, errores, errorGeneral, cargando, guardando, cambiar, guardar, eliminar, fotoPendiente, setFotoPendiente, fotoActual } =
+    useFormularioLote(id);
 
   if (!esAdmin) {
     return (
@@ -55,6 +60,31 @@ export function FormularioLoteScreen({ id }: { id?: string }) {
       />
       <CampoTexto etiqueta="Documentación sanitaria / permisos (referencia)" value={datos.docSanitaria} onChangeText={(t) => cambiar("docSanitaria", t)} multiline autoCapitalize="sentences" />
 
+      {/* Semana 7: foto del lote (cámara o galería). Se sube al pulsar Guardar. */}
+      <PanelFoto
+        etiqueta={fotoPendiente ? "Foto del lote (nueva, se sube al guardar)" : "Foto del lote"}
+        uri={fotoPendiente?.uri ?? fotoActual}
+        alElegir={(foto) => setFotoPendiente({ uri: foto.uri, nombre: foto.nombre, tipo: foto.tipo })}
+        error={errores.foto}
+      />
+
+      {id !== undefined ? (
+        <View style={styles.bloque}>
+          <Text style={styles.subtitulo}>Código para el escáner</Text>
+          <Text style={styles.enlace} selectable>{enlaceDeLote(id)}</Text>
+          <Text style={styles.ayuda}>Genera un QR con este texto (cualquier generador en línea) y pégalo en la caja del lote.</Text>
+          <Boton
+            titulo="Compartir lote"
+            variante="borde"
+            onPress={() =>
+              void servicioCompartir.compartir(
+                mensajeDeLote({ id, codigo: datos.codigo, producto: datos.producto, disponible: Number(datos.cantidadTotal) || 0, precioUnitario: Number(datos.precioUnitario) || 0, fechaLlegadaEstimada: datos.fechaLlegadaEstimada }),
+              )
+            }
+          />
+        </View>
+      ) : null}
+
       {errorGeneral ? <Text style={styles.error}>{errorGeneral}</Text> : null}
       <Boton titulo={id === undefined ? "Guardar lote" : "Guardar cambios"} onPress={guardar} cargando={guardando} />
       {id !== undefined ? <Boton titulo="Eliminar lote" variante="peligro" onPress={confirmarEliminar} /> : null}
@@ -68,4 +98,8 @@ const styles = StyleSheet.create({
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   texto: { color: colores.textoSuave, fontSize: 16, textAlign: "center" },
   error: { color: colores.error, fontSize: 14 },
+  bloque: { gap: 8, backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.borde, borderRadius: 12, padding: 14 },
+  subtitulo: { fontSize: 14, fontWeight: "700", color: colores.primario },
+  enlace: { fontSize: 13, color: colores.texto, fontFamily: "monospace" },
+  ayuda: { fontSize: 12, color: colores.textoSuave },
 });

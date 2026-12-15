@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
 import { CampoTexto } from "@/shared/components/CampoTexto";
+import { ErrorApi } from "@/core/api/clienteApi";
 import { mensajeDeError } from "@/shared/errores";
 import { colores } from "@/shared/theme/colores";
 
@@ -29,7 +30,13 @@ export function RegistroScreen() {
         Alert.alert("Revisa tu correo", "Te enviamos un enlace para confirmar la cuenta. Luego inicia sesión.");
       }
     } catch (e) {
-      setErrorGeneral(mensajeDeError(e));
+      // Semana 6: si el servidor devuelve errores por campo (400 o 409), se pintan junto a cada casilla.
+      if (e instanceof ErrorApi && Object.keys(e.campos).length > 0) {
+        setErrores(e.campos as ErroresRegistro);
+        setErrorGeneral(null);
+      } else {
+        setErrorGeneral(mensajeDeError(e));
+      }
     } finally {
       setEnviando(false);
     }
@@ -40,7 +47,7 @@ export function RegistroScreen() {
       <Text style={styles.nota}>Las cuentas nuevas son de negociante. La cuenta de administrador la asigna el importador.</Text>
       <CampoTexto etiqueta="Nombre completo" value={datos.nombre} onChangeText={cambiar("nombre")} error={errores.nombre} autoCapitalize="words" />
       <CampoTexto etiqueta="Correo" value={datos.email} onChangeText={cambiar("email")} error={errores.email} keyboardType="email-address" />
-      <CampoTexto etiqueta="Contraseña (mínimo 6)" value={datos.password} onChangeText={cambiar("password")} error={errores.password} secureTextEntry />
+      <CampoTexto etiqueta="Contraseña (mínimo 8, no solo números)" value={datos.password} onChangeText={cambiar("password")} error={errores.password} secureTextEntry />
       <CampoTexto etiqueta="Teléfono" value={datos.telefono} onChangeText={cambiar("telefono")} error={errores.telefono} keyboardType="phone-pad" />
       <CampoTexto etiqueta="Negocio o criadero" value={datos.negocio} onChangeText={cambiar("negocio")} error={errores.negocio} autoCapitalize="words" />
       {errorGeneral ? <Text style={styles.error}>{errorGeneral}</Text> : null}

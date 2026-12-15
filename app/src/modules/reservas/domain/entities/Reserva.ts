@@ -17,6 +17,9 @@ export interface Reserva {
   facturaIdentificacion: string;
   facturaEmail: string;
   ubicacionEntrega: string;
+  /** Semana 7: punto GPS de entrega ("Usar mi ubicación"); null si no se registró. */
+  latitud?: number | null;
+  longitud?: number | null;
   fechaEntregaEstimada: string | null; // AAAA-MM-DD; la define el administrador
   comprobantePath: string | null; // ruta del comprobante en el almacenamiento
   estado: EstadoReserva;

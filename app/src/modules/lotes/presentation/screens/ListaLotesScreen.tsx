@@ -1,25 +1,41 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
+import { haptico } from "@/modules/perifericos/composicion";
+import { useSacudida } from "@/modules/perifericos/presentation/hooks/useSacudida";
 import { Boton } from "@/shared/components/Boton";
+import { Chips } from "@/shared/components/Chips";
 import { colores } from "@/shared/theme/colores";
 
-import type { Lote } from "../../domain/entities/Lote";
+import { ESTADOS_LOTE, type EstadoLote, type Lote } from "../../domain/entities/Lote";
 import { LoteCard } from "../components/LoteCard";
-import { useLotes } from "../hooks/useLotes";
+import { useLotesPaginados } from "../hooks/useLotesPaginados";
+
+type FiltroEstado = "todos" | EstadoLote;
+const OPCIONES_ESTADO: { valor: FiltroEstado; texto: string }[] = [
+  { valor: "todos", texto: "Todos" },
+  ...ESTADOS_LOTE.map((e) => ({ valor: e, texto: e.replace("_", " ") })),
+];
 
 export function ListaLotesScreen() {
   const router = useRouter();
   const { esAdmin } = useAuth();
-  const { lotes, cargando, refrescando, error, refrescar } = useLotes();
-  const [busqueda, setBusqueda] = useState("");
+  const l = useLotesPaginados();
+  // Semana 7: el escáner de códigos de barras vuelve aquí con ?buscar=<número leído>.
+  const { buscar } = useLocalSearchParams<{ buscar?: string }>();
 
-  const texto = busqueda.trim().toLowerCase();
-  const visibles = lotes.filter(
-    (l) => l.codigo.toLowerCase().includes(texto) || l.producto.toLowerCase().includes(texto),
-  );
+  useEffect(() => {
+    if (buscar) l.setTexto(buscar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buscar]);
+
+  // Semana 7: sacudir el teléfono recarga la lista (con una vibración corta de confirmación).
+  useSacudida(() => {
+    void haptico.toque();
+    void l.refrescar();
+  });
 
   // El administrador edita el lote; el negociante lo reserva.
   function abrir(lote: Lote) {
@@ -27,44 +43,62 @@ export function ListaLotesScreen() {
     else router.push({ pathname: "/reservas/nueva", params: { loteId: lote.id } });
   }
 
-  if (cargando) {
-    return (
-      <View style={styles.centro}>
-        <ActivityIndicator size="large" color={colores.primario} />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.pantalla}>
-      <TextInput
-        style={styles.buscador}
-        placeholder="Buscar por código o producto"
-        placeholderTextColor={colores.textoSuave}
-        value={busqueda}
-        onChangeText={setBusqueda}
-        autoCapitalize="none"
-        accessibilityLabel="Buscar lotes"
-      />
-      <FlatList
-        data={visibles}
-        keyExtractor={(l) => l.id}
-        renderItem={({ item }) => <LoteCard lote={item} onPress={() => abrir(item)} />}
-        ItemSeparatorComponent={() => <View style={styles.separador} />}
-        // Si la carga falla, el error se muestra aquí y el botón de abajo sigue disponible.
-        ListEmptyComponent={
-          error ? (
-            <Text style={styles.error}>{error}{"\n\n"}Desliza hacia abajo para reintentar.</Text>
-          ) : (
-            <Text style={styles.vacio}>
-              {esAdmin ? "Aún no hay lotes. Usa el botón «Registrar lote»." : "Aún no hay lotes disponibles."}
-            </Text>
-          )
-        }
-        contentContainerStyle={styles.lista}
-        refreshing={refrescando}
-        onRefresh={refrescar}
-      />
+      <View style={styles.cabecera}>
+        <TextInput
+          style={styles.buscador}
+          placeholder="Buscar por código o producto"
+          placeholderTextColor={colores.textoSuave}
+          value={l.texto}
+          onChangeText={l.setTexto}
+          autoCapitalize="none"
+          accessibilityLabel="Buscar lotes"
+        />
+        <Chips
+          opciones={OPCIONES_ESTADO}
+          valor={l.estado ?? "todos"}
+          onChange={(v) => l.setEstado(v === "todos" ? null : v)}
+        />
+        <Boton titulo="Escanear QR / barras" variante="borde" onPress={() => router.push("/escaner")} />
+      </View>
+
+      {l.cargando ? (
+        <View style={styles.centro}>
+          <ActivityIndicator size="large" color={colores.primario} />
+        </View>
+      ) : (
+        <FlatList
+          data={l.lotes}
+          keyExtractor={(lote) => lote.id}
+          renderItem={({ item }) => <LoteCard lote={item} onPress={() => abrir(item)} />}
+          ItemSeparatorComponent={() => <View style={styles.separador} />}
+          ListHeaderComponent={
+            l.total > 0 ? <Text style={styles.contador}>{`${l.lotes.length} de ${l.total} lotes · sacude el teléfono para recargar`}</Text> : undefined
+          }
+          // Si la carga falla, el error se muestra aquí y el botón de abajo sigue disponible.
+          ListEmptyComponent={
+            l.error ? (
+              <Text style={styles.error}>{l.error}{"\n\n"}Desliza hacia abajo para reintentar.</Text>
+            ) : (
+              <Text style={styles.vacio}>
+                {l.texto || l.estado
+                  ? "Ningún lote coincide con la búsqueda."
+                  : esAdmin
+                    ? "Aún no hay lotes. Usa el botón «Registrar lote»."
+                    : "Aún no hay lotes disponibles."}
+              </Text>
+            )
+          }
+          ListFooterComponent={l.cargandoMas ? <ActivityIndicator style={styles.pieLista} color={colores.primario} /> : undefined}
+          // Semana 6: al acercarse al final se pide la página siguiente.
+          onEndReached={() => void l.cargarSiguiente()}
+          onEndReachedThreshold={0.4}
+          contentContainerStyle={styles.lista}
+          refreshing={l.refrescando}
+          onRefresh={l.refrescar}
+        />
+      )}
       {esAdmin ? (
         <View style={styles.pie}>
           <Boton titulo="Registrar lote" onPress={() => router.push("/lotes/nuevo")} />
@@ -76,10 +110,9 @@ export function ListaLotesScreen() {
 
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
+  cabecera: { padding: 16, paddingBottom: 4, gap: 10 },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   buscador: {
-    margin: 16,
-    marginBottom: 0,
     backgroundColor: colores.superficie,
     borderWidth: 1,
     borderColor: colores.borde,
@@ -89,9 +122,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colores.texto,
   },
-  lista: { padding: 16, flexGrow: 1 },
+  contador: { fontSize: 12, color: colores.textoSuave, marginBottom: 8 },
+  lista: { padding: 16, paddingTop: 8, flexGrow: 1 },
   separador: { height: 12 },
   vacio: { textAlign: "center", color: colores.textoSuave, marginTop: 32 },
   error: { textAlign: "center", color: colores.error, fontSize: 15, marginTop: 32 },
+  pieLista: { marginVertical: 16 },
   pie: { padding: 16 },
 });

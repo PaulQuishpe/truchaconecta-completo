@@ -1,4 +1,6 @@
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+
+import { enlaceMapa } from "@/modules/perifericos/domain/logica/formatoCompartir";
 
 import { Boton } from "@/shared/components/Boton";
 import { CampoTexto } from "@/shared/components/CampoTexto";
@@ -116,6 +118,27 @@ export function FormularioReservaScreen({ loteId, id }: Props) {
 
       <CampoTexto etiqueta="Ubicación de entrega" value={datos.ubicacionEntrega} onChangeText={(t) => f.cambiar("ubicacionEntrega", t)} error={errores.ubicacionEntrega} multiline autoCapitalize="sentences" placeholder="Ciudad, calle y referencia del criadero" editable={editable} />
 
+      {/* Semana 7: punto GPS de entrega */}
+      <View style={styles.bloque}>
+        <Text style={styles.etiqueta}>Punto GPS de entrega (opcional)</Text>
+        {editable ? <Boton titulo={f.gps.buscando ? "Buscando señal GPS..." : "Usar mi ubicación"} variante="borde" onPress={() => void f.usarMiUbicacion()} cargando={f.gps.buscando} /> : null}
+        {f.gps.error ? <Text style={styles.error}>{f.gps.error}</Text> : null}
+        {f.gps.irAjustes ? <Boton titulo="Abrir Ajustes" variante="borde" onPress={() => void Linking.openSettings()} /> : null}
+        <View style={styles.fila}>
+          <View style={styles.mitad}>
+            <CampoTexto etiqueta="Latitud" value={datos.latitud ?? ""} onChangeText={(t) => f.cambiar("latitud", t)} error={errores.latitud} keyboardType="numbers-and-punctuation" placeholder="-0.2202" editable={editable} />
+          </View>
+          <View style={styles.mitad}>
+            <CampoTexto etiqueta="Longitud" value={datos.longitud ?? ""} onChangeText={(t) => f.cambiar("longitud", t)} error={errores.longitud} keyboardType="numbers-and-punctuation" placeholder="-78.5122" editable={editable} />
+          </View>
+        </View>
+        {datos.latitud && datos.longitud && !errores.latitud && !errores.longitud ? (
+          <Text style={styles.link} onPress={() => void Linking.openURL(enlaceMapa(Number(datos.latitud), Number(datos.longitud)))}>
+            Ver en el mapa
+          </Text>
+        ) : null}
+      </View>
+
       {esAdmin && !esNueva ? (
         <View style={styles.bloque}>
           <Text style={styles.subtitulo}>Gestión del administrador</Text>
@@ -131,6 +154,7 @@ export function FormularioReservaScreen({ loteId, id }: Props) {
       {f.errorGeneral ? <Text style={styles.error}>{f.errorGeneral}</Text> : null}
 
       {editable ? <Boton titulo={esNueva ? "Reservar" : "Guardar cambios"} onPress={() => void f.guardar()} cargando={f.guardando} /> : null}
+      {!esNueva ? <Boton titulo="Compartir reserva" variante="borde" onPress={f.compartir} /> : null}
       {!esNueva && !esAdmin && editable ? <Boton titulo="Cancelar reserva" variante="borde" onPress={confirmarCancelar} /> : null}
       {!esNueva && (esAdmin || editable) ? <Boton titulo="Eliminar reserva" variante="peligro" onPress={confirmarEliminar} /> : null}
 
@@ -161,4 +185,5 @@ const styles = StyleSheet.create({
   mitad: { flex: 1 },
   error: { color: colores.error, fontSize: 14 },
   nota: { fontSize: 12, color: colores.textoSuave },
+  link: { color: colores.primario, fontSize: 14, fontWeight: "600" },
 });

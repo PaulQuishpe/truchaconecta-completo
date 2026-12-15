@@ -1,25 +1,30 @@
-import { borrarToken, ErrorApi, guardarToken, peticion } from "@/core/api/clienteApi";
+import { borrarToken, ErrorApi, guardarSesion, obtenerRefresh, peticion } from "@/core/api/clienteApi";
 
 import type { Perfil } from "../../domain/entities/Perfil";
 import type { AuthRepository } from "../../domain/ports/AuthRepository";
 import type { DatosRegistro } from "../../domain/rules/validarAuth";
 
-type Sesion = { token: string; perfil: Perfil };
+/** Semana 6: el servidor entrega el access ("token", 15 min) y el refresh (7 días). */
+type Sesion = { token: string; refresh: string; perfil: Perfil };
 
 export class AuthRepositoryApi implements AuthRepository {
   async iniciarSesion(email: string, password: string): Promise<Perfil> {
-    const sesion = await peticion<Sesion>("POST", "/auth/login", { email, password });
-    await guardarToken(sesion.token);
+    // publica: un 401 aquí significa "clave incorrecta", no "token vencido": no se intenta renovar.
+    const sesion = await peticion<Sesion>("POST", "/auth/login", { email, password }, { publica: true });
+    await guardarSesion({ access: sesion.token, refresh: sesion.refresh });
     return sesion.perfil;
   }
 
   async registrar(datos: DatosRegistro): Promise<Perfil | null> {
-    const sesion = await peticion<Sesion>("POST", "/auth/registro", datos);
-    await guardarToken(sesion.token);
+    const sesion = await peticion<Sesion>("POST", "/auth/registro", datos, { publica: true });
+    await guardarSesion({ access: sesion.token, refresh: sesion.refresh });
     return sesion.perfil;
   }
 
   async cerrarSesion(): Promise<void> {
+    // Se avisa al servidor para invalidar el refresh; si no hay red, igual se cierra en el teléfono.
+    const refresh = await obtenerRefresh();
+    if (refresh) await peticion("POST", "/auth/logout", { refresh }, { publica: true }).catch(() => undefined);
     await borrarToken();
   }
 
@@ -27,7 +32,8 @@ export class AuthRepositoryApi implements AuthRepository {
     try {
       return await peticion<Perfil>("GET", "/auth/perfil");
     } catch (e) {
-      // Sin token o token vencido (401): se limpia. Si es otro error (sin red), se conserva la sesión.
+      // Sin token o sesión vencida (401): se limpia. Si es otro error (sin red), se conserva la sesión.
+      // (El cliente HTTP ya intentó renovar el access con el refresh antes de llegar aquí.)
       if (e instanceof ErrorApi && e.estado === 401) {
         await borrarToken();
         return null;

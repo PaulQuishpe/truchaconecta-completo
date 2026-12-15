@@ -1,45 +1,94 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+/**
+ * CLIENTE HTTP COMPARTIDO
+ * Único lugar de la app que habla HTTP: envía y recibe JSON (o un formulario con archivos),
+ * añade el token y convierte los fallos en ErrorApi.
+ *
+ * FLUJO DE SEGURIDAD (JWT, semana 6):
+ *  1. Cada petición privada lleva Authorization: Bearer <access>.
+ *  2. Si el servidor responde 401 (access vencido), se pide UN access nuevo con el refresh
+ *     y se REPITE la petición una sola vez.
+ *  3. Si la renovación también falla, la sesión terminó: se avisa y la app vuelve al login.
+ */
+import { almacenSeguro } from "./almacenSeguro";
+import { GestorSesion } from "./gestorSesion";
+import type { Tokens } from "./tokens";
 
-// Expo solo expone al código las variables que empiezan con EXPO_PUBLIC_.
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-if (!API_URL) {
-  throw new Error(
-    "Falta EXPO_PUBLIC_API_URL. Agrégala al archivo .env (copia .env.example) y reinicia con: npx expo start -c",
-  );
+const ESPERA_MAXIMA_MS = 15000;
+
+/** Expo solo expone al código las variables que empiezan con EXPO_PUBLIC_. */
+export function obtenerUrlApi(): string {
+  const url = process.env.EXPO_PUBLIC_API_URL;
+  if (!url) {
+    throw new ErrorApi(
+      "Falta EXPO_PUBLIC_API_URL. Agrégala al archivo .env (copia .env.example) y reinicia con: npx expo start -c",
+      0,
+    );
+  }
+  return url.replace(/\/+$/, "");
 }
 
-const CLAVE_TOKEN = "token";
-
-/** Error de la API: lleva el código HTTP para distinguir 401, 404, etc. */
+/** Error de la API: lleva el código HTTP y, si el servidor los envía, los mensajes por campo. */
 export class ErrorApi extends Error {
   constructor(
     mensaje: string,
     public readonly estado: number,
+    public readonly campos: Record<string, string> = {},
   ) {
     super(mensaje);
+    this.name = "ErrorApi";
   }
 }
 
-export const guardarToken = (token: string) => AsyncStorage.setItem(CLAVE_TOKEN, token);
-export const borrarToken = () => AsyncStorage.removeItem(CLAVE_TOKEN);
-
 type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-/** Único lugar de la app que habla HTTP: envía y recibe JSON con el token de sesión. */
-export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown): Promise<T> {
-  const token = await AsyncStorage.getItem(CLAVE_TOKEN);
+export interface OpcionesPeticion {
+  /** true = no enviar token ni intentar renovar (login, registro, refrescar). */
+  publica?: boolean;
+  /** Semana 7: datos con archivos (multipart/form-data), por ejemplo la foto del lote. */
+  formulario?: FormData;
+  /** Uso interno: marca el segundo intento tras renovar el token. */
+  reintento?: boolean;
+}
+
+/** Pide al servidor un par nuevo de tokens (rotación del refresh). */
+async function renovarRemoto(refresh: string): Promise<Tokens> {
+  const r = await peticion<{ token: string; refresh: string }>("POST", "/auth/token/refrescar", { refresh }, { publica: true });
+  return { access: r.token, refresh: r.refresh };
+}
+
+let gestor = new GestorSesion(almacenSeguro, renovarRemoto);
+
+/** Solo para pruebas: reemplaza el gestor por uno con un almacén falso. */
+export function usarGestorSesion(nuevo: GestorSesion) {
+  gestor = nuevo;
+}
+export const gestorSesion = () => gestor;
+
+// --- Funciones que usa el módulo de cuentas ---
+export const guardarSesion = (tokens: Tokens) => gestor.iniciar(tokens);
+/** Compatibilidad con la entrega anterior (solo access). */
+export const guardarToken = (token: string) => gestor.iniciar({ access: token, refresh: null });
+export const borrarToken = () => gestor.cerrar();
+export const obtenerRefresh = () => gestor.obtenerRefresh();
+export const alExpirarSesion = (oyente: () => void) => gestor.alExpirar(oyente);
+
+export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown, opciones: OpcionesPeticion = {}): Promise<T> {
+  const url = `${obtenerUrlApi()}${ruta}`;
+  const token = opciones.publica ? null : await gestor.obtenerAcceso();
   const cancelador = new AbortController();
-  const temporizador = setTimeout(() => cancelador.abort(), 15000);
+  const temporizador = setTimeout(() => cancelador.abort(), ESPERA_MAXIMA_MS);
+
+  const cabeceras: Record<string, string> = { Accept: "application/json" };
+  // Con FormData NO se escribe Content-Type: fetch lo calcula y agrega el separador (boundary).
+  if (!opciones.formulario) cabeceras["Content-Type"] = "application/json";
+  if (token) cabeceras.Authorization = `Bearer ${token}`;
 
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${API_URL}${ruta}`, {
+    respuesta = await fetch(url, {
       method: metodo,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      headers: cabeceras,
+      body: opciones.formulario ?? (cuerpo === undefined ? undefined : JSON.stringify(cuerpo)),
       signal: cancelador.signal,
     });
   } catch {
@@ -51,8 +100,19 @@ export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown
     clearTimeout(temporizador);
   }
 
+  // 401 en una petición privada: el access venció. Se renueva UNA vez y se repite.
+  if (respuesta.status === 401 && !opciones.publica && !opciones.reintento && token) {
+    if (await gestor.renovar()) {
+      return peticion<T>(metodo, ruta, cuerpo, { ...opciones, reintento: true });
+    }
+    await gestor.expirar();
+    throw new ErrorApi("Tu sesión expiró. Inicia sesión de nuevo.", 401);
+  }
+
   if (respuesta.status === 204) return undefined as T;
   const datos = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) throw new ErrorApi(datos?.error ?? `Error ${respuesta.status}`, respuesta.status);
+  if (!respuesta.ok) {
+    throw new ErrorApi(datos?.error ?? `Error ${respuesta.status}`, respuesta.status, datos?.campos ?? {});
+  }
   return datos as T;
 }

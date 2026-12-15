@@ -14,6 +14,9 @@ function aCuerpo(d: DatosReserva) {
     facturaIdentificacion: d.facturaIdentificacion,
     facturaEmail: d.facturaEmail,
     ubicacionEntrega: d.ubicacionEntrega,
+    // Semana 7: sin coordenadas se envía null (el servidor las guarda vacías).
+    latitud: d.latitud ? Number(d.latitud) : null,
+    longitud: d.longitud ? Number(d.longitud) : null,
   };
 }
 

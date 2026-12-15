@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
+import { haptico, servicioCompartir, servicioNotificaciones } from "@/modules/perifericos/composicion";
+import { mensajeDeReserva } from "@/modules/perifericos/domain/logica/formatoCompartir";
+import { useUbicacion } from "@/modules/perifericos/presentation/hooks/useUbicacion";
 import { obtenerLotePorId } from "@/modules/lotes/composicion";
 import type { Lote } from "@/modules/lotes/domain/entities/Lote";
 import { mensajeDeError, resumenErrores } from "@/shared/errores";
@@ -32,6 +35,8 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
     cantidad: "",
     metodoPago: "transferencia",
     ubicacionEntrega: "",
+    latitud: "",
+    longitud: "",
     requiereFactura: false,
     facturaNombre: "",
     facturaIdentificacion: "",
@@ -63,6 +68,8 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
             cantidad: String(existente.cantidad),
             metodoPago: existente.metodoPago,
             ubicacionEntrega: existente.ubicacionEntrega,
+            latitud: existente.latitud != null ? String(existente.latitud) : "",
+            longitud: existente.longitud != null ? String(existente.longitud) : "",
             requiereFactura: existente.requiereFactura,
             facturaNombre: existente.facturaNombre,
             facturaIdentificacion: existente.facturaIdentificacion,
@@ -90,6 +97,35 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
 
   function cambiar<K extends keyof DatosReserva>(campo: K, valor: DatosReserva[K]) {
     setDatos((anterior) => ({ ...anterior, [campo]: valor }));
+  }
+
+  // --- Semana 7: GPS ("Usar mi ubicación") ---
+  const gps = useUbicacion();
+  async function usarMiUbicacion() {
+    const punto = await gps.obtener(); // pide permiso, lee el GPS y vibra
+    if (!punto) return; // el mensaje de error queda en gps.error
+    setDatos((d) => ({ ...d, latitud: String(punto.latitud), longitud: String(punto.longitud) }));
+    setErrores((e) => ({ ...e, latitud: undefined, longitud: undefined }));
+  }
+
+  /** Semana 7: menú Compartir con el enlace a Google Maps del punto de entrega. */
+  function compartir() {
+    if (!reserva) return;
+    void servicioCompartir.compartir(
+      mensajeDeReserva({
+        loteCodigo: reserva.loteCodigo,
+        cantidad: reserva.cantidad,
+        ubicacionEntrega: reserva.ubicacionEntrega,
+        latitud: reserva.latitud ?? null,
+        longitud: reserva.longitud ?? null,
+      }),
+    );
+  }
+
+  /** Vibración de éxito y notificación local al guardar (una falla aquí nunca bloquea el guardado). */
+  function avisarGuardado(titulo: string) {
+    void haptico.exito();
+    void servicioNotificaciones.avisar(titulo, `${Number(datos.cantidad).toLocaleString("es")} ovas · ${lote?.codigo ?? ""}`);
   }
 
   async function elegirImagen(origen: "galeria" | "camara") {
@@ -134,8 +170,10 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
         if (!resultado.ok) {
           setErrores(resultado.errores);
           setErrorGeneral(resumenErrores(resultado.errores));
+          void haptico.error();
           return;
         }
+        avisarGuardado("Reserva creada");
         if (comprobante) {
           try {
             await subirComprobante.ejecutar(resultado.reserva, comprobante.base64, comprobante.tipo);
@@ -155,8 +193,10 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
         if (!resultado.ok) {
           setErrores(resultado.errores);
           setErrorGeneral(resumenErrores(resultado.errores));
+          void haptico.error();
           return;
         }
+        avisarGuardado(resultado.reserva.estado === "cancelada" ? "Reserva cancelada" : "Reserva actualizada");
       }
       router.back();
     } catch (e) {
@@ -204,5 +244,8 @@ export function useFormularioReserva({ loteId, id }: { loteId?: string; id?: str
     elegirImagen,
     guardar,
     eliminar,
+    gps,
+    usarMiUbicacion,
+    compartir,
   };
 }
