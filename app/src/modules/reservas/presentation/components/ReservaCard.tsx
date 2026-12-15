@@ -1,0 +1,60 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colores } from "@/shared/theme/colores";
+
+import type { Reserva } from "../../domain/entities/Reserva";
+import { ETIQUETA_ESTADO, ETIQUETA_PAGO } from "../etiquetas";
+
+type Props = { reserva: Reserva; esAdmin: boolean; onPress: () => void };
+
+export function ReservaCard({ reserva, esAdmin, onPress }: Props) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.tarjeta, pressed && styles.presionado]}
+    >
+      <View style={styles.fila}>
+        <Text style={styles.codigo}>{reserva.loteCodigo}</Text>
+        <Text style={[styles.estado, reserva.estado === "cancelada" && styles.cancelada]}>
+          {ETIQUETA_ESTADO[reserva.estado]}
+        </Text>
+      </View>
+      {esAdmin ? (
+        <Text style={styles.detalle}>
+          {reserva.usuarioNombre}
+          {reserva.negocio ? ` · ${reserva.negocio}` : ""}
+        </Text>
+      ) : null}
+      <Text style={styles.texto}>
+        {reserva.cantidad.toLocaleString("es")} ovas · Total ${reserva.total.toFixed(2)}
+      </Text>
+      <Text style={styles.detalle}>
+        Pago: {ETIQUETA_PAGO[reserva.metodoPago]}
+        {reserva.metodoPago !== "efectivo" ? (reserva.comprobantePath ? " · con comprobante" : " · sin comprobante") : ""}
+        {reserva.requiereFactura ? " · con factura" : ""}
+      </Text>
+      <Text style={styles.detalle}>
+        Entrega: {reserva.fechaEntregaEstimada ?? "por definir"} · {reserva.ubicacionEntrega}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  tarjeta: {
+    backgroundColor: colores.superficie,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colores.borde,
+    padding: 16,
+    gap: 3,
+  },
+  presionado: { opacity: 0.7 },
+  fila: { flexDirection: "row", justifyContent: "space-between" },
+  codigo: { fontSize: 18, fontWeight: "700", color: colores.texto },
+  estado: { fontSize: 12, fontWeight: "700", color: colores.primario },
+  cancelada: { color: colores.error },
+  texto: { fontSize: 15, color: colores.texto },
+  detalle: { fontSize: 13, color: colores.textoSuave },
+});

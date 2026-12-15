@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text } from "react-native";
+
+import { Boton } from "@/shared/components/Boton";
+import { CampoTexto } from "@/shared/components/CampoTexto";
+import { mensajeDeError } from "@/shared/errores";
+import { colores } from "@/shared/theme/colores";
+
+import type { ErroresRegistro } from "../../domain/rules/validarAuth";
+import { useAuth } from "../AuthContext";
+
+export function RegistroScreen() {
+  const { registrar } = useAuth();
+  const [datos, setDatos] = useState({ nombre: "", email: "", password: "", telefono: "", negocio: "" });
+  const [errores, setErrores] = useState<ErroresRegistro>({});
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const cambiar = (campo: keyof typeof datos) => (valor: string) => setDatos((d) => ({ ...d, [campo]: valor }));
+
+  async function crearCuenta() {
+    setEnviando(true);
+    setErrorGeneral(null);
+    try {
+      const resultado = await registrar(datos);
+      if (!resultado.ok) {
+        setErrores(resultado.errores);
+      } else if (!resultado.perfil) {
+        Alert.alert("Revisa tu correo", "Te enviamos un enlace para confirmar la cuenta. Luego inicia sesión.");
+      }
+    } catch (e) {
+      setErrorGeneral(mensajeDeError(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <Text style={styles.nota}>Las cuentas nuevas son de negociante. La cuenta de administrador la asigna el importador.</Text>
+      <CampoTexto etiqueta="Nombre completo" value={datos.nombre} onChangeText={cambiar("nombre")} error={errores.nombre} autoCapitalize="words" />
+      <CampoTexto etiqueta="Correo" value={datos.email} onChangeText={cambiar("email")} error={errores.email} keyboardType="email-address" />
+      <CampoTexto etiqueta="Contraseña (mínimo 6)" value={datos.password} onChangeText={cambiar("password")} error={errores.password} secureTextEntry />
+      <CampoTexto etiqueta="Teléfono" value={datos.telefono} onChangeText={cambiar("telefono")} error={errores.telefono} keyboardType="phone-pad" />
+      <CampoTexto etiqueta="Negocio o criadero" value={datos.negocio} onChangeText={cambiar("negocio")} error={errores.negocio} autoCapitalize="words" />
+      {errorGeneral ? <Text style={styles.error}>{errorGeneral}</Text> : null}
+      <Boton titulo="Crear cuenta" onPress={crearCuenta} cargando={enviando} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  pantalla: { flex: 1, backgroundColor: colores.fondo },
+  contenido: { padding: 24, gap: 14 },
+  nota: { fontSize: 13, color: colores.textoSuave },
+  error: { color: colores.error, fontSize: 14 },
+});
