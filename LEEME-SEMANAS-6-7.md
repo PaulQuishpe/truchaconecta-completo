@@ -75,7 +75,7 @@ Usa **dos cuentas**: el administrador (`npm run seed`) para lotes y un negociant
 | 17 | Cerrar y abrir la app (con huella registrada) | Pide huella; cancelar → «App bloqueada» |
 | 18 | Con un segundo negociante | No ve las reservas del primero |
 | 19 | Esperar 15 min con la app abierta y usarla | Sigue funcionando (renueva el token sola) |
-| 20 | Apagar el backend y deslizar hacia abajo para reintentar | Mensaje de error y opción de reintentar |
+| 20 | Apagar el backend y deslizar hacia abajo (o tocar **Reintentar**) | Mensaje de error y botón Reintentar |
 
 ## 5 · Qué se cambió de lo que ya existía (y por qué)
 - `backend/src/config/db.ts`: el servidor se caía si Supabase cerraba una conexión inactiva (ahora solo avisa).

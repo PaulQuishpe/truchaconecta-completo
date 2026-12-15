@@ -74,12 +74,26 @@ export function ListaLotesScreen() {
           renderItem={({ item }) => <LoteCard lote={item} onPress={() => abrir(item)} />}
           ItemSeparatorComponent={() => <View style={styles.separador} />}
           ListHeaderComponent={
-            l.total > 0 ? <Text style={styles.contador}>{`${l.lotes.length} de ${l.total} lotes · sacude el teléfono para recargar`}</Text> : undefined
+            l.lotes.length > 0 ? (
+              <View style={styles.encabezadoLista}>
+                {/* Si el servidor deja de responder con lotes ya cargados, el error se ve aquí. */}
+                {l.error ? (
+                  <View style={styles.aviso}>
+                    <Text style={styles.avisoTexto}>{l.error}</Text>
+                    <Boton titulo="Reintentar" variante="borde" onPress={() => void l.refrescar()} cargando={l.refrescando} />
+                  </View>
+                ) : null}
+                <Text style={styles.contador}>{`${l.lotes.length} de ${l.total} lotes · sacude el teléfono para recargar`}</Text>
+              </View>
+            ) : undefined
           }
           // Si la carga falla, el error se muestra aquí y el botón de abajo sigue disponible.
           ListEmptyComponent={
             l.error ? (
-              <Text style={styles.error}>{l.error}{"\n\n"}Desliza hacia abajo para reintentar.</Text>
+              <View style={styles.aviso}>
+                <Text style={styles.error}>{l.error}</Text>
+                <Boton titulo="Reintentar" onPress={() => void l.refrescar()} cargando={l.refrescando} />
+              </View>
             ) : (
               <Text style={styles.vacio}>
                 {l.texto || l.estado
@@ -122,11 +136,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colores.texto,
   },
+  encabezadoLista: { gap: 8 },
+  aviso: { gap: 10, marginTop: 8, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colores.error, backgroundColor: "#FDECEE" },
+  avisoTexto: { color: colores.error, fontSize: 14 },
   contador: { fontSize: 12, color: colores.textoSuave, marginBottom: 8 },
   lista: { padding: 16, paddingTop: 8, flexGrow: 1 },
   separador: { height: 12 },
   vacio: { textAlign: "center", color: colores.textoSuave, marginTop: 32 },
-  error: { textAlign: "center", color: colores.error, fontSize: 15, marginTop: 32 },
+  error: { textAlign: "center", color: colores.error, fontSize: 15 },
   pieLista: { marginVertical: 16 },
   pie: { padding: 16 },
 });
