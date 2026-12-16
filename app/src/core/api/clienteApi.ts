@@ -14,6 +14,8 @@ import { GestorSesion } from "./gestorSesion";
 import type { Tokens } from "./tokens";
 
 const ESPERA_MAXIMA_MS = 15000;
+/** Subir una foto por Wi-Fi puede tardar más que una petición normal. */
+const ESPERA_ARCHIVOS_MS = 60000;
 
 /** Expo solo expone al código las variables que empiezan con EXPO_PUBLIC_. */
 export function obtenerUrlApi(): string {
@@ -76,7 +78,7 @@ export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown
   const url = `${obtenerUrlApi()}${ruta}`;
   const token = opciones.publica ? null : await gestor.obtenerAcceso();
   const cancelador = new AbortController();
-  const temporizador = setTimeout(() => cancelador.abort(), ESPERA_MAXIMA_MS);
+  const temporizador = setTimeout(() => cancelador.abort(), opciones.formulario ? ESPERA_ARCHIVOS_MS : ESPERA_MAXIMA_MS);
 
   const cabeceras: Record<string, string> = { Accept: "application/json" };
   // Con FormData NO se escribe Content-Type: fetch lo calcula y agrega el separador (boundary).

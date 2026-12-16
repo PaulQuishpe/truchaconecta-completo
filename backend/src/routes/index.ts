@@ -34,9 +34,10 @@ export function crearRutas(c: Controladores, opciones: OpcionesRutas = {}): Rout
   const { authController, loteController, reservaController } = c;
   const r = Router();
 
-  // Semana 7: la foto llega como multipart/form-data. Se guarda en memoria (máx. 2 MB) y
-  // el servicio revisa su tipo real antes de escribirla en disco.
-  const recibirFoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.fotoMaxBytes, files: 1 } }).single("foto");
+  // Semana 7: la foto llega como multipart/form-data y se guarda en memoria. Multer acepta
+  // hasta 10 MB para poder RESPONDER con un mensaje claro: si cortara la subida a los 2 MB,
+  // el celular solo vería "no se pudo conectar". El límite real (2 MB) lo aplica el servicio.
+  const recibirFoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single("foto");
 
   r.get("/salud", (_req, res) => res.json({ app: "TruchaConecta API", ok: true }));
 
