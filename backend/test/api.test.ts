@@ -165,3 +165,19 @@ describe("API · documentación", () => {
     expect(Object.keys(esquema.body.paths)).toEqual(expect.arrayContaining(["/auth/token/refrescar", "/lotes/{id}/foto"]));
   });
 });
+
+describe("API · foto en base64 (lo que usa la app)", () => {
+  it("acepta { base64 } en JSON y rechaza cantidades fuera de rango", async () => {
+    const { app, entrar } = await preparar();
+    const admin = await entrar("admin@trucha.ec");
+    const lote = (await request(app).post("/api/lotes").set("Authorization", `Bearer ${admin}`).send(LOTE_VALIDO)).body;
+    const r = await request(app)
+      .post(`/api/lotes/${lote.id}/foto`)
+      .set("Authorization", `Bearer ${admin}`)
+      .send({ base64: BYTES_PNG.toString("base64"), tipo: "image/png" });
+    expect(r.status).toBe(200);
+    expect(r.body.foto).toMatch(/\.png$/);
+    const grande = await request(app).post("/api/lotes").set("Authorization", `Bearer ${admin}`).send({ ...LOTE_VALIDO, codigo: "X-1", cantidadTotal: 6000000000 });
+    expect(grande.status).toBe(400);
+  });
+});

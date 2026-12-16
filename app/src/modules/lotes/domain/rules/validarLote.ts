@@ -23,6 +23,7 @@ export function validarLote(d: DatosLote): ErroresLote {
   if (d.producto.trim().length === 0) errores.producto = "Escribe el producto.";
   if (d.origen.trim().length === 0) errores.origen = "Escribe el origen del lote.";
   if (!esEnteroPositivo(d.cantidadTotal)) errores.cantidadTotal = "La cantidad debe ser un entero mayor que 0.";
+  else if (Number(d.cantidadTotal) > 2_000_000_000) errores.cantidadTotal = "La cantidad no puede superar 2.000.000.000 ovas.";
   if (!/^\d+(\.\d{1,4})?$/.test(d.precioUnitario.trim()) || Number(d.precioUnitario) <= 0) {
     errores.precioUnitario = "El precio debe ser un número mayor que 0 (por ejemplo 0.045).";
   }

@@ -19,6 +19,8 @@ function limpiar(b: Record<string, unknown>): NuevoLote {
   exigir(texto(b.producto).length > 0, "Escribe el producto.");
   exigir(texto(b.origen).length > 0, "Escribe el origen del lote.");
   exigir(typeof cantidadTotal === "number" && Number.isInteger(cantidadTotal) && cantidadTotal > 0, "La cantidad debe ser un entero mayor que 0.");
+  // La columna es "integer" de PostgreSQL: su máximo es 2.147.483.647.
+  exigir(cantidadTotal <= 2_000_000_000, "La cantidad no puede superar 2.000.000.000 ovas.");
   exigir(typeof precioUnitario === "number" && precioUnitario > 0, "El precio debe ser un número mayor que 0.");
   exigir(esFechaISO(fechaImportacion), "La fecha de importación debe tener el formato AAAA-MM-DD.");
   exigir(esFechaISO(fechaLlegadaEstimada), "La llegada estimada debe tener el formato AAAA-MM-DD.");

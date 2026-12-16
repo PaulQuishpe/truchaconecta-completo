@@ -64,7 +64,7 @@ export function FormularioLoteScreen({ id }: { id?: string }) {
       <PanelFoto
         etiqueta={fotoPendiente ? "Foto del lote (nueva, se sube al guardar)" : "Foto del lote"}
         uri={fotoPendiente?.uri ?? fotoActual}
-        alElegir={(foto) => setFotoPendiente({ uri: foto.uri, nombre: foto.nombre, tipo: foto.tipo })}
+        alElegir={(foto) => setFotoPendiente({ uri: foto.uri, nombre: foto.nombre, tipo: foto.tipo, base64: foto.base64 })}
         error={errores.foto}
       />
 

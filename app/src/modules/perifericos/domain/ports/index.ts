@@ -37,6 +37,7 @@ export interface FotoElegida {
   nombre: string; // "foto.jpg"
   tipo: string; // "image/jpeg"
   bytes?: number; // algunos sistemas no lo informan
+  base64?: string; // contenido de la imagen en texto (así se envía al servidor)
 }
 
 /** CONTRATO 2 — Cámara y galería. Devuelven null si el usuario cancela. */

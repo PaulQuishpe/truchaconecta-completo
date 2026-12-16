@@ -34,4 +34,6 @@ export interface FotoParaSubir {
   uri: string;
   nombre: string;
   tipo: string;
+  /** Contenido en base64: se envía como JSON (funciona en todos los Android). */
+  base64?: string;
 }

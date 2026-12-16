@@ -64,8 +64,19 @@ export class LoteController {
     res.status(204).end();
   };
 
-  /** Semana 7 · POST /api/lotes/:id/foto (multipart/form-data, campo "foto"). */
+  /**
+   * Semana 7 · POST /api/lotes/:id/foto
+   * Acepta la foto de dos formas: multipart/form-data (campo "foto") o JSON { base64 }.
+   * La segunda es la que usa la app, porque en algunos Android el envío multipart falla
+   * sin dar error (igual que el comprobante de pago, que ya viajaba en base64).
+   */
   subirFoto = async (req: Request, res: Response) => {
-    res.json(conUrlFoto(await this.servicio.subirFoto(req.params.id, req.file), req));
+    let archivo: { buffer: Buffer; size: number } | undefined = req.file;
+    const base64 = typeof req.body?.base64 === "string" ? req.body.base64.replace(/^data:[^,]+,/, "") : "";
+    if (!archivo && base64) {
+      const buffer = Buffer.from(base64, "base64");
+      archivo = { buffer, size: buffer.length };
+    }
+    res.json(conUrlFoto(await this.servicio.subirFoto(req.params.id, archivo), req));
   };
 }

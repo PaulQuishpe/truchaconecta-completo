@@ -59,6 +59,11 @@ export class LoteRepositoryApi implements LoteRepository, BuscadorLotes, GestorF
 
   /** Semana 7: POST /lotes/:id/foto. El servidor valida que sea JPG/PNG de máximo 2 MB. */
   async subirFoto(id: string, foto: FotoParaSubir): Promise<Lote> {
+    // Forma principal: JSON con base64 (la misma que usa el comprobante de pago).
+    if (foto.base64) {
+      return peticion<Lote>("POST", `/lotes/${id}/foto`, { base64: foto.base64, tipo: foto.tipo });
+    }
+    // Respaldo: multipart/form-data.
     const formulario = new FormData();
     await adjuntarFoto(formulario, foto);
     return peticion<Lote>("POST", `/lotes/${id}/foto`, undefined, { formulario });
