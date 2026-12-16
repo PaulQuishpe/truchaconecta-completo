@@ -4,10 +4,11 @@
  * registrada ("omitido"), deja pasar: no se puede exigir lo que no existe.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { servicioBiometria } from "../../composicion";
 import type { ServicioBiometria } from "../../application/servicios/ServicioBiometria";
@@ -44,6 +45,7 @@ export function BloqueoBiometrico({ children, alSalir, activo = true, servicio =
         <ActivityIndicator size="large" color={colores.primario} />
       ) : (
         <View style={styles.caja}>
+          <Image source={imagenes.truchaSalto} style={styles.imagen} resizeMode="contain" />
           <Text style={styles.titulo}>App bloqueada</Text>
           <Text style={styles.texto}>Confirma tu identidad para continuar.</Text>
           <Boton titulo="Reintentar" onPress={() => void verificar()} />
@@ -57,6 +59,7 @@ export function BloqueoBiometrico({ children, alSalir, activo = true, servicio =
 const styles = StyleSheet.create({
   pantalla: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: colores.fondo },
   caja: { gap: 14, width: "100%", maxWidth: 360 },
+  imagen: { width: "100%", height: 200 },
   titulo: { fontSize: 24, fontWeight: "800", color: colores.texto },
   texto: { fontSize: 15, color: colores.textoSuave },
 });

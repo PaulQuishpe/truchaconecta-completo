@@ -1,74 +1,138 @@
-# TruchaConecta · Proyecto completo (app + servidor propio + base de datos)
+# TruchaConecta · Proyecto grupal (semanas 6 y 7)
+
+App móvil para **reservar ovas embrionadas de trucha arcoíris** importadas desde España.
+El importador (administrador) registra los lotes; cada criadero (negociante) reserva ovas, indica su
+punto de entrega con el GPS y adjunta el comprobante de pago.
+
+- **Backend:** Django 6 + Django REST Framework por capas, Supabase (PostgreSQL), JWT con SimpleJWT.
+- **App:** Expo SDK 58 + TypeScript + expo-router, con periféricos del celular.
+- Sigue la guía *Ruta Patrimonial – Semanas 6 y 7*; cambia el dominio (sitios → lotes y reservas).
+
+| Integrante | Rol en el grupo |
+|---|---|
+| (nombre 1) | Coordinador/a · backend |
+| (nombre 2) | App · periféricos |
+| (nombre 3) | Pruebas · APK · documentación |
+
+![Vista previa](docs/vista-previa/03-lotes.jpg)
+
+## Estructura
 
 ```
-app/      → archivos de la app Expo para copiar sobre tu proyecto (src, package.json, tsconfig.json, .env.example)
-backend/  → servidor propio (Node + Express + PostgreSQL), con su SQL
+truchaconecta-completo/
+├── backend/                 Django por capas (el que se usa)
+│   ├── config/              settings.py, urls.py
+│   ├── apps/nucleo/         errores comunes, manejador HTTP, persistencia, imágenes base64, RLS
+│   ├── apps/cuentas/        registro, login por correo, refresh, logout, perfil, crear_admin
+│   ├── apps/lotes/          CRUD de lotes (administrador), búsqueda, paginación, foto
+│   ├── apps/reservas/       reservas privadas por negociante, comprobante con enlace firmado
+│   └── scripts/configurar_supabase.py
+├── app/                     Expo SDK 58 (módulos auth, lotes, reservas, perifericos)
+├── backend-express/         versión anterior en Node/Express (solo referencia)
+└── docs/vista-previa/       capturas de referencia (versión web)
 ```
-Cadena completa: **App móvil → HTTP/JSON → Controller → Service → Repository → PostgreSQL**.
 
-## Qué se corrigió respecto al zip anterior
-1. **No había forma segura de ser administrador.** Ahora `npm run seed` crea el administrador o convierte en
-   administrador a una cuenta que ya exista (por ejemplo, la que registraste desde la app).
-2. **La pantalla de Lotes escondía el botón "Registrar lote"** cuando fallaba la carga. Ahora el error se
-   muestra dentro de la lista y el botón sigue disponible.
-3. **Los errores del formulario podían quedar fuera de pantalla** y parecía que "Guardar" no hacía nada. Ahora
-   aparece un resumen rojo junto al botón (por ejemplo: "Revisa el formulario (2 problemas): …").
-4. **Las fechas se escriben solo con números**: escribes `20261201` y el campo muestra `2026-12-01`.
-5. **El servidor muestra cada petición en su consola** (`POST /api/lotes -> 201`), para saber si la app llegó y por qué falló.
-6. Se quitó todo lo de Supabase de la app: menos paquetes y menos puntos de falla.
+Cada módulo de Django tiene las capas de la guía: `models → interfaces → repositories → services →
+serializers → controllers`, y un `contenedor.py` (raíz de composición).
 
-## Paso 1 · Base de datos
-Elige UNA opción:
-- **Supabase:** SQL Editor → pega `backend/sql/esquema_backend.sql` → Run. Luego **Connect → Session pooler → URI**
-  y copia la cadena (la conexión directa necesita IPv6).
-- **PostgreSQL local:** `createdb truchaconecta` y `psql -d truchaconecta -f backend/sql/esquema_backend.sql`.
+| En la guía (sitios)             | En TruchaConecta                                                  |
+|---------------------------------|-------------------------------------------------------------------|
+| `apps/sitios`                   | `apps/lotes` y `apps/reservas`                                    |
+| Nombre único por usuario (409)  | Código de lote único, sin distinguir mayúsculas (409 en `codigo`) |
+| Sitio ajeno → 404               | Reserva de otro negociante → 404                                  |
+| Foto multipart                  | Foto del lote: multipart **o** base64 (la app usa base64)         |
+| `coordenada {latitud,longitud}` | `latitud` y `longitud` del punto de entrega de la reserva         |
+| `POST /api/auth/token/` con usuario | Con **correo** y contraseña; devuelve también el perfil       |
 
-Crea el esquema `trucha`, así que no choca con otras tablas del proyecto.
+## 1 · Backend Django
 
-## Paso 2 · Servidor
-Deja la carpeta `backend` junto a tu proyecto Expo (no dentro de él).
+Necesitas Python 3.12 o superior.
+
 ```powershell
 cd backend
-copy .env.example .env
-npm install
+py -3.12 -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env            # macOS/Linux: cp .env.example .env
+python scripts/configurar_supabase.py   # pega la cadena del Session pooler; genera DJANGO_SECRET_KEY
+python manage.py migrate          # crea las tablas y ACTIVA RLS en todas
+python manage.py crear_admin      # cuenta de administrador (ADMIN_EMAIL / ADMIN_PASSWORD del .env)
+python manage.py test             # 48 pruebas en verde (SQLite en memoria, no tocan Supabase)
+python manage.py runserver 0.0.0.0:8000
 ```
-Edita `.env`: `DATABASE_URL`, `DB_SSL` (true para Supabase, false para local), `JWT_SECRET`, y `ADMIN_EMAIL` /
-`ADMIN_PASSWORD`. Si la clave de la base tiene símbolos, codifícalos (`@` = `%40`). Luego:
+
+- Swagger: `http://localhost:8000/api/docs/` (en el celular: `http://IP-DEL-PC:8000/api/docs/`).
+  `POST /api/auth/token/` → copia `access` → botón **Authorize**.
+- Panel de administración: `http://localhost:8000/admin/` (con la cuenta de `crear_admin`).
+- Comprobar RLS en Supabase (SQL Editor):
+  `select relname, relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r';`
+  → todas en `true`.
+- Si toda el aula sale por el mismo router, agrega en `.env`: `THROTTLE_LOGIN=60/min` y `THROTTLE_REGISTRO=60/min`.
+- Windows: si el firewall pregunta por Python, permite el acceso en **redes privadas**.
+
+## 2 · App
+
 ```powershell
-npm run seed     # deja la cuenta de administrador lista
-npm run dev      # deja esta terminal abierta
+cd app
+npm install
+copy .env.example .env            # EXPO_PUBLIC_API_URL=http://IP-DEL-PC:8000/api  (con http:// y /api)
+npx tsc --noEmit                  # sin errores
+npm test                          # 73 pruebas en verde
+npx expo start -c                 # escanea el QR con Expo Go (misma Wi-Fi)
 ```
-Comprueba: `http://localhost:3000/api/salud` en el PC, y `http://IP-DEL-PC:3000/api/salud` en el navegador del celular.
 
-## Paso 3 · App
-1. Haz una copia de tu `src` actual si quieres conservarla (o confía en el tag `entrega-1` de Git).
-2. En tu proyecto Expo: `Remove-Item src -Recurse -Force`, y copia dentro la carpeta `app/src` de este zip.
-3. Reemplaza `package.json` y `tsconfig.json` por los de `app/` y ejecuta `npm install`.
-   **No toques tu `app.json` ni tu carpeta `assets`.**
-4. Crea el `.env` de la app (junto a `package.json`):
-   ```
-   EXPO_PUBLIC_API_URL=http://IP-DEL-PC:3000/api
-   ```
-   La IP sale de `ipconfig` (IPv4 de tu Wi-Fi). Agrégalo al `.gitignore`.
-5. `npx expo start -c` y escanea el QR (celular y PC en la misma Wi-Fi).
+La IP del PC sale con `ipconfig` (Dirección IPv4 del Wi-Fi). Después de cambiar `.env`, reinicia con `-c`.
 
-## Cómo registrar un lote (con el administrador)
-1. Entra con el correo y la clave de `ADMIN_EMAIL` / `ADMIN_PASSWORD`. En la pestaña **Perfil** debe decir
-   "Administrador / Importador".
-2. Pestaña **Lotes** → **Registrar lote**.
-3. Llena todo; las fechas escríbelas solo con números (`20261201`). La llegada no puede ser antes de la importación.
-4. **Guardar lote**. En la consola del servidor debe aparecer `POST /api/lotes -> 201`.
+## 3 · APK
 
-## Si algo falla
-| Qué ves | Qué hacer |
-|---|---|
-| No aparece el botón "Registrar lote" | La cuenta no es admin. Pon ese correo en `ADMIN_EMAIL`, ejecuta `npm run seed`, cierra sesión y entra de nuevo |
-| "No se pudo conectar con el servidor" | Servidor encendido, IP correcta en el `.env` de la app, misma Wi-Fi, firewall (permitir redes privadas) |
-| Aparece el resumen rojo al guardar | Corrige los campos marcados en rojo (revisa las fechas y que la cantidad y el precio sean números) |
-| En la consola del servidor: `POST /api/lotes -> 403` | La cuenta no es administrador |
-| `-> 401` | Sesión vencida: cierra sesión y vuelve a entrar |
-| `-> 409` "Ya existe un registro…" | Ya hay un lote con ese código |
-| `-> 400` con un mensaje | Ese mensaje dice qué dato no es válido |
-| `-> 500` y un error en la consola | Copia ese error completo y envíalo |
-| `relation "trucha.lotes" does not exist` | Falta ejecutar `backend/sql/esquema_backend.sql` en esa misma base |
-| `password authentication failed` / `ENOTFOUND` | Revisa `DATABASE_URL`; en Supabase usa el *Session pooler* |
+```powershell
+npm install -g eas-cli
+eas login
+eas init                          # una sola vez
+# En eas.json → preview → EXPO_PUBLIC_API_URL: "http://IP-DEL-PC:8000/api"
+eas build --platform android --profile preview
+```
+
+Descarga el `.apk` con el QR o enlace que muestra EAS, permite «Instalar apps desconocidas» e instálalo.
+Si cambia la IP del PC, hay que actualizar `eas.json` y compilar de nuevo.
+
+## 4 · Lista de aceptación (sección 9 de la guía)
+
+Cuentas: el **administrador** (`crear_admin`) para lotes, y dos **negociantes** registrados desde la app.
+
+| #  | Prueba | Resultado esperado |
+|----|--------|--------------------|
+| 1  | Abrir `http://IP:8000/api/docs/` en el navegador del celular | Carga Swagger |
+| 2  | Registrarse como negociante con contraseña segura | Entra a la app |
+| 3  | Registrarse con la contraseña `12345678` | Error en el campo contraseña |
+| 4  | Perfil → Cerrar sesión y volver a entrar | Vuelve a la lista de lotes |
+| 5  | Nueva reserva → «Usar mi ubicación» | Latitud y longitud se llenan y vibra |
+| 6  | Negar el permiso de ubicación | Mensaje claro, la app no se cierra |
+| 7  | Admin: registrar lote con «Tomar foto» | Miniatura en la lista |
+| 8  | Admin: editar lote → «Elegir de galería» | Se actualiza la foto |
+| 9  | Guardar un lote o una reserva | Vibración + notificación |
+| 10 | Admin: lote con un código repetido | 409 junto al campo «Código del lote» |
+| 11 | Buscar y tocar un estado | La lista cambia (0,4 s después de escribir) |
+| 12 | Con más de 20 lotes, bajar al final | Carga la página siguiente |
+| 13 | Escanear el QR `truchaconecta://lote/<id>` | Abre el lote (admin) o su reserva (negociante) |
+| 14 | Escanear un código de barras | El buscador se llena con el número |
+| 15 | Sacudir el teléfono en la lista | Vibra y recarga |
+| 16 | «Compartir» en una reserva con GPS | Menú del sistema con el enlace a Google Maps |
+| 17 | Cerrar y abrir la app con huella registrada | Pide huella; al cancelar, «App bloqueada» |
+| 18 | Segundo negociante | No ve las reservas del primero |
+| 19 | Esperar 15 min y seguir usando la app | Renueva el token sola |
+| 20 | Apagar el backend y tocar «Reintentar» | Mensaje de error y botón Reintentar |
+
+## 5 · Imágenes
+
+Las ilustraciones (fondo de agua, truchas, ovas, banner, ícono y pantalla de inicio) son originales,
+dibujadas con código para este proyecto. Están en `app/assets/imagenes/` y `app/assets/images/`.
+Para usar fotos propias, reemplaza el archivo **con el mismo nombre**.
+
+## 6 · Commits
+
+Cada commit lleva una línea `IA: <herramienta>` o `IA: ninguna`, igual que en el Registro A3 y la Declaración A5:
+
+```powershell
+git commit -m "Agrega escáner QR en la lista de lotes" -m "IA: Claude (Anthropic)"
+```

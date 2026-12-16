@@ -6,10 +6,12 @@ import { enlaceDeLote } from "@/modules/perifericos/domain/logica/interpretarCod
 import { mensajeDeLote } from "@/modules/perifericos/domain/logica/formatoCompartir";
 import { PanelFoto } from "@/modules/perifericos/presentation/components/PanelFoto";
 import { Boton } from "@/shared/components/Boton";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { CampoTexto } from "@/shared/components/CampoTexto";
 import { Chips } from "@/shared/components/Chips";
 import { formatearFecha } from "@/shared/formatos";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { ESTADOS_LOTE } from "../../domain/entities/Lote";
 import { useFormularioLote } from "../hooks/useFormularioLote";
@@ -44,6 +46,7 @@ export function FormularioLoteScreen({ id }: { id?: string }) {
 
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <Encabezado imagen={imagenes.trucha} titulo={id === undefined ? "Nuevo lote importado" : "Editar lote"} subtitulo="Datos del lote, su foto y el código para el escáner." alto={60} />
       <CampoTexto etiqueta="Código del lote" value={datos.codigo} onChangeText={(t) => cambiar("codigo", t)} error={errores.codigo} autoCapitalize="characters" placeholder="LOTE-ESP-001" />
       <CampoTexto etiqueta="Producto" value={datos.producto} onChangeText={(t) => cambiar("producto", t)} error={errores.producto} autoCapitalize="sentences" />
       <CampoTexto etiqueta="Origen" value={datos.origen} onChangeText={(t) => cambiar("origen", t)} error={errores.origen} autoCapitalize="words" />

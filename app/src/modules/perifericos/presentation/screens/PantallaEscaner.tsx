@@ -11,11 +11,12 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult, type BarcodeType } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useRef } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Image, Linking, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
 import { Boton } from "@/shared/components/Boton";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { haptico } from "../../composicion";
 import { interpretarCodigo } from "../../domain/logica/interpretarCodigo";
@@ -54,6 +55,7 @@ export function PantallaEscaner() {
     return (
       <View style={styles.centro}>
         <View style={styles.caja}>
+          <Image source={imagenes.trucha} style={styles.imagen} resizeMode="contain" />
           <Text style={styles.texto}>Necesitamos la cámara para escanear códigos QR y de barras.</Text>
           {permiso.canAskAgain ? (
             <Boton titulo="Permitir cámara" onPress={() => void pedirPermiso()} />
@@ -85,5 +87,6 @@ const styles = StyleSheet.create({
   ayuda: { fontSize: 13, color: colores.textoSuave },
   centro: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: colores.fondo },
   caja: { gap: 14 },
+  imagen: { width: "100%", height: 140 },
   texto: { fontSize: 15, color: colores.texto },
 });

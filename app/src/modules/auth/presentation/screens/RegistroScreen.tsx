@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { CampoTexto } from "@/shared/components/CampoTexto";
 import { ErrorApi } from "@/core/api/clienteApi";
 import { mensajeDeError } from "@/shared/errores";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import type { ErroresRegistro } from "../../domain/rules/validarAuth";
 import { useAuth } from "../AuthContext";
@@ -44,6 +46,7 @@ export function RegistroScreen() {
 
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <Encabezado imagen={imagenes.ovas} titulo="Únete a TruchaConecta" subtitulo="Reserva ovas embrionadas para tu criadero en minutos." />
       <Text style={styles.nota}>Las cuentas nuevas son de negociante. La cuenta de administrador la asigna el importador.</Text>
       <CampoTexto etiqueta="Nombre completo" value={datos.nombre} onChangeText={cambiar("nombre")} error={errores.nombre} autoCapitalize="words" />
       <CampoTexto etiqueta="Correo" value={datos.email} onChangeText={cambiar("email")} error={errores.email} keyboardType="email-address" />

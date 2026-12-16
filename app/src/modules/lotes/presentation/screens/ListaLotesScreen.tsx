@@ -1,13 +1,15 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
 import { haptico } from "@/modules/perifericos/composicion";
 import { useSacudida } from "@/modules/perifericos/presentation/hooks/useSacudida";
 import { Boton } from "@/shared/components/Boton";
 import { Chips } from "@/shared/components/Chips";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { ESTADOS_LOTE, type EstadoLote, type Lote } from "../../domain/entities/Lote";
 import { LoteCard } from "../components/LoteCard";
@@ -74,7 +76,15 @@ export function ListaLotesScreen() {
           renderItem={({ item }) => <LoteCard lote={item} onPress={() => abrir(item)} />}
           ItemSeparatorComponent={() => <View style={styles.separador} />}
           ListHeaderComponent={
-            l.lotes.length > 0 ? (
+            <View style={styles.encabezadoLista}>
+              <Encabezado
+                variante="banner"
+                imagen={imagenes.bannerRio}
+                titulo="Ovas de trucha arcoíris"
+                subtitulo={esAdmin ? "Administra los lotes importados desde España" : "Elige un lote y reserva para tu criadero"}
+                alto={140}
+              />
+              {l.lotes.length > 0 ? (
               <View style={styles.encabezadoLista}>
                 {/* Si el servidor deja de responder con lotes ya cargados, el error se ve aquí. */}
                 {l.error ? (
@@ -85,7 +95,8 @@ export function ListaLotesScreen() {
                 ) : null}
                 <Text style={styles.contador}>{`${l.lotes.length} de ${l.total} lotes · sacude el teléfono para recargar`}</Text>
               </View>
-            ) : undefined
+              ) : null}
+            </View>
           }
           // Si la carga falla, el error se muestra aquí y el botón de abajo sigue disponible.
           ListEmptyComponent={
@@ -95,13 +106,16 @@ export function ListaLotesScreen() {
                 <Boton titulo="Reintentar" onPress={() => void l.refrescar()} cargando={l.refrescando} />
               </View>
             ) : (
-              <Text style={styles.vacio}>
-                {l.texto || l.estado
-                  ? "Ningún lote coincide con la búsqueda."
-                  : esAdmin
-                    ? "Aún no hay lotes. Usa el botón «Registrar lote»."
-                    : "Aún no hay lotes disponibles."}
-              </Text>
+              <View style={styles.vacioCaja}>
+                <Image source={imagenes.truchaSalto} style={styles.vacioImagen} resizeMode="contain" />
+                <Text style={styles.vacio}>
+                  {l.texto || l.estado
+                    ? "Ningún lote coincide con la búsqueda."
+                    : esAdmin
+                      ? "Aún no hay lotes. Usa el botón «Registrar lote»."
+                      : "Aún no hay lotes disponibles."}
+                </Text>
+              </View>
             )
           }
           ListFooterComponent={l.cargandoMas ? <ActivityIndicator style={styles.pieLista} color={colores.primario} /> : undefined}
@@ -142,7 +156,9 @@ const styles = StyleSheet.create({
   contador: { fontSize: 12, color: colores.textoSuave, marginBottom: 8 },
   lista: { padding: 16, paddingTop: 8, flexGrow: 1 },
   separador: { height: 12 },
-  vacio: { textAlign: "center", color: colores.textoSuave, marginTop: 32 },
+  vacio: { textAlign: "center", color: colores.textoSuave, fontSize: 15 },
+  vacioCaja: { alignItems: "center", gap: 6, marginTop: 8 },
+  vacioImagen: { width: 200, height: 200 },
   error: { textAlign: "center", color: colores.error, fontSize: 15 },
   pieLista: { marginVertical: 16 },
   pie: { padding: 16 },

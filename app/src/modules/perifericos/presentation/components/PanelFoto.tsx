@@ -7,6 +7,7 @@ import { Image, Linking, StyleSheet, Text, View } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { servicioFotos, type ServicioFotosContrato } from "../../composicion";
 import type { OrigenFoto } from "../../application/servicios/ServicioFotos";
@@ -44,7 +45,10 @@ export function PanelFoto({ etiqueta, uri, alElegir, error, servicio = servicioF
       {uri ? (
         <Image source={{ uri }} style={styles.foto} resizeMode="cover" accessibilityLabel={etiqueta} />
       ) : (
-        <Text style={styles.vacio}>Sin foto todavía.</Text>
+        <View style={styles.sinFoto}>
+          <Image source={imagenes.trucha} style={styles.sinFotoImagen} resizeMode="contain" />
+          <Text style={styles.vacio}>Sin foto todavía: toma una o elígela de la galería.</Text>
+        </View>
       )}
       <View style={styles.fila}>
         <View style={styles.mitad}>
@@ -64,7 +68,9 @@ const styles = StyleSheet.create({
   bloque: { gap: 10, backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.borde, borderRadius: 12, padding: 14 },
   etiqueta: { fontSize: 14, fontWeight: "600", color: colores.texto },
   foto: { width: "100%", height: 180, borderRadius: 8, backgroundColor: "#EEF2F4" },
-  vacio: { fontSize: 13, color: colores.textoSuave },
+  vacio: { fontSize: 13, color: colores.textoSuave, textAlign: "center" },
+  sinFoto: { alignItems: "center", gap: 6, paddingVertical: 8, borderRadius: 8, backgroundColor: "#EAF6F8" },
+  sinFotoImagen: { width: 200, height: 90, opacity: 0.55 },
   fila: { flexDirection: "row", gap: 10 },
   mitad: { flex: 1 },
   error: { color: colores.error, fontSize: 14 },

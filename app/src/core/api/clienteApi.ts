@@ -54,8 +54,44 @@ export interface OpcionesPeticion {
 
 /** Pide al servidor un par nuevo de tokens (rotación del refresh). */
 async function renovarRemoto(refresh: string): Promise<Tokens> {
-  const r = await peticion<{ token: string; refresh: string }>("POST", "/auth/token/refrescar", { refresh }, { publica: true });
-  return { access: r.token, refresh: r.refresh };
+  const r = await peticion<{ access: string; refresh: string }>("POST", "/auth/token/refrescar/", { refresh }, { publica: true });
+  return { access: r.access, refresh: r.refresh ?? refresh };
+}
+
+/**
+ * Lee el error que envió el servidor. Django REST Framework responde de dos formas:
+ *   { "detail": "Mensaje general" }                    -> 401, 403, 404, 409, 503
+ *   { "campo": ["mensaje 1", "mensaje 2"], ... }       -> 400 de validación (por casilla)
+ * (También se acepta el formato anterior { error, campos } del backend Express.)
+ */
+export function leerError(datos: unknown, estado: number): { mensaje: string; campos: Record<string, string> } {
+  const campos: Record<string, string> = {};
+  let mensaje = "";
+  if (datos && typeof datos === "object" && !Array.isArray(datos)) {
+    const d = datos as Record<string, unknown>;
+    for (const [clave, valor] of Object.entries(d)) {
+      if (["detail", "error", "code", "messages", "campos"].includes(clave)) continue;
+      if (Array.isArray(valor)) campos[clave] = valor.map(String).join(" ");
+      else if (typeof valor === "string") campos[clave] = valor;
+    }
+    if (d.campos && typeof d.campos === "object") Object.assign(campos, d.campos as Record<string, string>);
+    if (campos.non_field_errors) {
+      mensaje = campos.non_field_errors;
+      delete campos.non_field_errors;
+    }
+    mensaje = String(d.detail ?? d.error ?? (mensaje || Object.values(campos)[0] || ""));
+  } else if (Array.isArray(datos) && datos.length > 0) {
+    mensaje = datos.map(String).join(" ");
+  }
+  if (!mensaje) {
+    mensaje =
+      estado === 429
+        ? "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+        : estado >= 500
+          ? "El servidor tuvo un problema. Inténtalo en unos segundos."
+          : `Error ${estado}`;
+  }
+  return { mensaje, campos };
 }
 
 let gestor = new GestorSesion(almacenSeguro, renovarRemoto);
@@ -114,7 +150,8 @@ export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown
   if (respuesta.status === 204) return undefined as T;
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
-    throw new ErrorApi(datos?.error ?? `Error ${respuesta.status}`, respuesta.status, datos?.campos ?? {});
+    const { mensaje, campos } = leerError(datos, respuesta.status);
+    throw new ErrorApi(mensaje, respuesta.status, campos);
   }
   return datos as T;
 }

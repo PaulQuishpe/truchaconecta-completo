@@ -5,8 +5,10 @@ import { enlaceMapa } from "@/modules/perifericos/domain/logica/formatoCompartir
 import { Boton } from "@/shared/components/Boton";
 import { CampoTexto } from "@/shared/components/CampoTexto";
 import { Chips } from "@/shared/components/Chips";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { formatearFecha } from "@/shared/formatos";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { ESTADOS_RESERVA, METODOS_PAGO } from "../../domain/entities/Reserva";
 import { ETIQUETA_ESTADO, ETIQUETA_PAGO } from "../etiquetas";
@@ -54,6 +56,7 @@ export function FormularioReservaScreen({ loteId, id }: Props) {
 
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+      <Encabezado imagen={imagenes.ovas} titulo={esNueva ? "Reserva tus ovas" : "Detalle de la reserva"} subtitulo="Ovas embrionadas de trucha arcoíris, listas para tu criadero." alto={64} />
       <View style={styles.ficha}>
         <Text style={styles.codigo}>{f.lote.codigo}</Text>
         <Text style={styles.texto}>{f.lote.producto}</Text>

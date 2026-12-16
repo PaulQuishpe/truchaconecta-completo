@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { useAuth } from "../AuthContext";
 
@@ -11,8 +13,7 @@ export function PerfilScreen() {
 
   return (
     <View style={styles.pantalla}>
-      <Text style={styles.nombre}>{perfil.nombre}</Text>
-      <Text style={styles.rol}>{esAdmin ? "Administrador / Importador" : "Negociante"}</Text>
+      <Encabezado imagen={imagenes.trucha} titulo={perfil.nombre} subtitulo={esAdmin ? "Administrador / Importador" : "Negociante · " + (perfil.negocio || "criadero")} />
       {!esAdmin ? <Text style={styles.ayuda}>Solo el administrador puede registrar lotes.</Text> : null}
       <View style={styles.ficha}>
         <Fila etiqueta="Correo" valor={perfil.email} />

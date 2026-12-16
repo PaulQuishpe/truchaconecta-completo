@@ -2,7 +2,7 @@
  * Pruebas del gestor de sesión y del cliente HTTP (semana 6), con un almacén en memoria
  * y un "fetch" falso: no se necesita teléfono ni servidor.
  */
-import { ErrorApi, peticion, usarGestorSesion } from "../clienteApi";
+import { ErrorApi, leerError, peticion, usarGestorSesion } from "../clienteApi";
 import { GestorSesion } from "../gestorSesion";
 import type { AlmacenTokens, Tokens } from "../tokens";
 
@@ -120,5 +120,23 @@ describe("clienteApi.peticion", () => {
     await peticion("POST", "/lotes/1/foto", undefined, { formulario: new FormData() });
     const opciones = (fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect((opciones.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
+  });
+});
+
+describe("leerError (formato de Django REST Framework)", () => {
+  it("toma 'detail' como mensaje general", () => {
+    expect(leerError({ detail: "La reserva no existe." }, 404)).toEqual({ mensaje: "La reserva no existe.", campos: {} });
+  });
+  it("convierte {campo: [mensajes]} en mensajes por casilla", () => {
+    const r = leerError({ password: ["Muy corta.", "Muy común."], email: ["Ese correo ya está registrado."] }, 400);
+    expect(r.campos).toEqual({ password: "Muy corta. Muy común.", email: "Ese correo ya está registrado." });
+    expect(r.mensaje).toBe("Muy corta. Muy común.");
+  });
+  it("un 409 con detail y campo lleva ambos", () => {
+    const r = leerError({ detail: "Ya existe un lote con ese código.", codigo: ["Ya existe un lote con ese código."] }, 409);
+    expect(r).toEqual({ mensaje: "Ya existe un lote con ese código.", campos: { codigo: "Ya existe un lote con ese código." } });
+  });
+  it("429 sin cuerpo da un mensaje en español", () => {
+    expect(leerError(null, 429).mensaje).toMatch(/Demasiados intentos/);
   });
 });

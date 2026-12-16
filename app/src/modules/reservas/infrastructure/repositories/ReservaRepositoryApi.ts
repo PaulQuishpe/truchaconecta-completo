@@ -22,13 +22,14 @@ function aCuerpo(d: DatosReserva) {
 
 export class ReservaRepositoryApi implements ReservaRepository {
   obtenerTodas(): Promise<Reserva[]> {
-    return peticion<Reserva[]>("GET", "/reservas");
+    return peticion<Reserva[]>("GET", "/reservas/");
   }
 
   async obtenerPorId(id: string): Promise<Reserva | null> {
     try {
-      return await peticion<Reserva>("GET", `/reservas/${id}`);
+      return await peticion<Reserva>("GET", `/reservas/${id}/`);
     } catch (e) {
+      // 404 = no existe o es de otro negociante (el servidor no distingue, a propósito).
       if (e instanceof ErrorApi && e.estado === 404) return null;
       throw e;
     }
@@ -36,11 +37,11 @@ export class ReservaRepositoryApi implements ReservaRepository {
 
   // El servidor toma al usuario del token; el parámetro usuarioId se ignora aquí.
   crear(_usuarioId: string, datos: DatosReserva): Promise<Reserva> {
-    return peticion<Reserva>("POST", "/reservas", aCuerpo(datos));
+    return peticion<Reserva>("POST", "/reservas/", aCuerpo(datos));
   }
 
   actualizar(id: string, datos: DatosReserva): Promise<Reserva> {
-    return peticion<Reserva>("PUT", `/reservas/${id}`, {
+    return peticion<Reserva>("PUT", `/reservas/${id}/`, {
       ...aCuerpo(datos),
       estado: datos.estado,
       fechaEntregaEstimada: datos.fechaEntregaEstimada,
@@ -48,10 +49,10 @@ export class ReservaRepositoryApi implements ReservaRepository {
   }
 
   async actualizarComprobante(id: string, ruta: string): Promise<void> {
-    await peticion<Reserva>("PATCH", `/reservas/${id}/comprobante`, { ruta });
+    await peticion<Reserva>("PATCH", `/reservas/${id}/comprobante/`, { ruta });
   }
 
   async eliminar(id: string): Promise<void> {
-    await peticion<void>("DELETE", `/reservas/${id}`);
+    await peticion<void>("DELETE", `/reservas/${id}/`);
   }
 }

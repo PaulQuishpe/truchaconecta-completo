@@ -34,11 +34,17 @@ export function Boton({ titulo, onPress, variante = "primario", cargando = false
 const styles = StyleSheet.create({
   boton: {
     backgroundColor: colores.primario,
-    borderRadius: 8,
+    borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
+    // Sombra suave: el botón "flota" sobre el fondo de agua.
+    shadowColor: "#0B3B47",
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  borde: { backgroundColor: "transparent", borderWidth: 1, borderColor: colores.primario },
+  borde: { backgroundColor: "rgba(255, 255, 255, 0.88)", borderWidth: 1.5, borderColor: colores.primario, elevation: 0, shadowOpacity: 0 },
   peligro: { backgroundColor: colores.error },
   presionado: { opacity: 0.7 },
   texto: { color: colores.sobrePrimario, fontSize: 16, fontWeight: "600" },

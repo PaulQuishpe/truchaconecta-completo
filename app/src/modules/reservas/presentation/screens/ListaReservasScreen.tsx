@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, View } from "react-native";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
 import { Chips } from "@/shared/components/Chips";
+import { Encabezado } from "@/shared/components/Encabezado";
 import { colores } from "@/shared/theme/colores";
+import { imagenes } from "@/shared/theme/imagenes";
 
 import { ESTADOS_RESERVA, type EstadoReserva } from "../../domain/entities/Reserva";
 import { ReservaCard } from "../components/ReservaCard";
@@ -40,6 +42,12 @@ export function ListaReservasScreen() {
   return (
     <View style={styles.pantalla}>
       <View style={styles.filtros}>
+        <Encabezado
+          imagen={imagenes.ovas}
+          titulo={esAdmin ? "Todas las reservas" : "Mis reservas"}
+          subtitulo={`${reservas.length} ${reservas.length === 1 ? "reserva" : "reservas"} · desliza hacia abajo para actualizar`}
+          alto={64}
+        />
         <Chips
           valor={filtro}
           onChange={setFiltro}
@@ -61,9 +69,12 @@ export function ListaReservasScreen() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separador} />}
         ListEmptyComponent={
-          <Text style={styles.vacio}>
-            {esAdmin ? "No hay reservas con este filtro." : "Aún no tienes reservas. Elige un lote en la pestaña Lotes."}
-          </Text>
+          <View style={styles.vacioCaja}>
+            <Image source={imagenes.truchaSalto} style={styles.vacioImagen} resizeMode="contain" />
+            <Text style={styles.vacio}>
+              {esAdmin ? "No hay reservas con este filtro." : "Aún no tienes reservas. Elige un lote en la pestaña Lotes."}
+            </Text>
+          </View>
         }
         contentContainerStyle={styles.lista}
         refreshing={refrescando}
@@ -76,9 +87,11 @@ export function ListaReservasScreen() {
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   centro: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  filtros: { padding: 16, paddingBottom: 0 },
+  filtros: { padding: 16, paddingBottom: 0, gap: 12 },
+  vacioCaja: { alignItems: "center", gap: 8, marginTop: 16 },
+  vacioImagen: { width: 220, height: 220 },
   lista: { padding: 16 },
   separador: { height: 12 },
-  vacio: { textAlign: "center", color: colores.textoSuave, marginTop: 32 },
+  vacio: { textAlign: "center", color: colores.textoSuave, fontSize: 15 },
   error: { color: colores.error, fontSize: 16, textAlign: "center" },
 });
