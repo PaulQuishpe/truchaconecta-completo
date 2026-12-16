@@ -41,6 +41,11 @@ export function manejarErrores(error: any, _req: Request, res: Response, _next: 
       return res.status(400).json({ error: "Revisa los datos: alguna regla de la base de datos no se cumple." });
     case "22P02":
       return res.status(400).json({ error: "Identificador inválido." });
+    // Tabla o columna inexistente: casi siempre falta ejecutar la migración de las semanas 6-7.
+    case "42P01":
+    case "42703":
+      console.error(`  500: ${error.message} -> ejecuta "npm run migrar" en la carpeta backend`);
+      return res.status(500).json({ error: "La base de datos no está actualizada. Ejecuta «npm run migrar» en el backend." });
   }
   if (esErrorDeConexion(error)) {
     console.error(`  503: la base de datos no responde (${error?.code ?? error?.message})`);
