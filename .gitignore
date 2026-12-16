@@ -5,3 +5,8 @@ dist/
 backend/uploads/
 backend/media/
 *.log
+backend/comprobantes/
+.venv/
+__pycache__/
+*.pyc
+backend/db.sqlite3

@@ -1,0 +1,20 @@
+# Framework web.
+Django==6.1.4
+# Construcción de la API REST (serializadores, vistas, permisos, límite de intentos).
+djangorestframework==3.18.3
+# Autenticación con tokens JWT: "access" (corto) y "refresh" (largo).
+djangorestframework-simplejwt==5.5.1
+# Genera la documentación OpenAPI de la API automáticamente (/api/docs/).
+drf-spectacular==0.30.0
+# Archivos de Swagger UI incluidos en el paquete: la documentación abre sin internet en el aula.
+drf-spectacular-sidecar==2026.10.1
+# Permisos CORS para clientes web (Expo web).
+django-cors-headers==4.9.0
+# Lectura del archivo .env.
+python-dotenv==1.2.4
+# Interpreta la cadena DATABASE_URL.
+dj-database-url==3.1.2
+# Controlador que conecta Python con PostgreSQL (Supabase).
+psycopg[binary]==3.3.9
+# Pillow: Django la exige para ImageField (fotos de los lotes y comprobantes).
+Pillow==13.0.0
