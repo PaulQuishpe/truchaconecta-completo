@@ -66,7 +66,7 @@ export function VentasScreen() {
       <View style={styles.cabecera}>
         <View style={styles.saludo}>
           <Text style={styles.hola}>Hola, {perfil?.nombre.split(" ")[0]}{perfil?.negocio ? ` · ${perfil.negocio}` : ""}</Text>
-          <Text style={styles.titulo} accessibilityRole="header">{esAdmin ? "Tus ventas de alevines" : "Ventas de alevines"}</Text>
+          <Text style={styles.titulo} accessibilityRole="header">{esAdmin ? "Tus ventas de alevines" : "Alevines disponibles"}</Text>
         </View>
         {!esAdmin ? (
           <Pressable onPress={() => router.push("/avisos")} style={styles.campana} accessibilityRole="button" accessibilityLabel={`Avisos, ${noLeidos} sin leer`}>
@@ -114,7 +114,7 @@ export function VentasScreen() {
           onChange={(v) => setFiltro(v as Filtro)}
         />
       ) : (
-        <Text style={styles.seccion}>Toca «Reservar» en la venta que te interese. Pagas después, al confirmar.</Text>
+        <Text style={styles.seccion}>Toca «Reservar» en los alevines que te interesen. Pagas después, al confirmar.</Text>
       )}
 
       {ventas.cargando ? (
@@ -124,7 +124,7 @@ export function VentasScreen() {
       ) : (ventas.datos ?? []).length === 0 ? (
         <Vacio
           imagen={imagenes.alevinesSaco}
-          texto={texto ? "Ninguna venta coincide con la búsqueda." : esAdmin ? "Aún no publicas ventas. Usa «Publicar venta de alevines»." : "Por ahora no hay ventas abiertas. Te avisaremos cuando haya una."}
+          texto={texto ? (esAdmin ? "Ninguna venta coincide con la búsqueda." : "No hay alevines que coincidan con la búsqueda.") : esAdmin ? "Aún no publicas ventas. Usa «Publicar venta de alevines»." : "Por ahora no hay alevines disponibles. Te avisaremos cuando lleguen."}
         />
       ) : (
         (ventas.datos ?? []).map((v) => (

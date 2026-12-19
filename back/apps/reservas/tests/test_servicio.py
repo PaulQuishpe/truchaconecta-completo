@@ -14,6 +14,7 @@ from apps.reservas.excepciones import (
     EstadoNoPermitido,
     FaltaComprobante,
     PagoInvalido,
+    ReservaNoCancelable,
     ReservaNoEditable,
     ReservaNoEncontrada,
     SinOvasSuficientes,
@@ -128,11 +129,21 @@ class PruebasServicioReservas(SimpleTestCase):
         with self.assertRaises(AccesoDenegado):
             self.reservar(actor=ADMIN)
 
-    def test_cambia_cantidad_o_cancela_solo_antes_de_confirmar(self):
+    def test_cambia_cantidad_solo_antes_de_confirmar_pero_cancela_tambien_confirmada(self):
         r = self.reservar()
         self.assertEqual(self.servicio.modificar(ANA, r.id, {"cantidad": 20000}).total, Decimal("3000.00"))
         self.confirmar(ANA, r)
         with self.assertRaises(ReservaNoEditable):
+            self.servicio.modificar(ANA, r.id, {"cantidad": 15000})
+        self.assertEqual(self.servicio.modificar(ANA, r.id, {"estado": "cancelada"}).estado, "cancelada")
+
+    def test_en_camino_ya_no_se_cancela_y_el_admin_no_cancela(self):
+        r = self.reservar()
+        self.confirmar(ANA, r)
+        with self.assertRaises(EstadoNoPermitido):
+            self.servicio.modificar(ADMIN, r.id, {"estado": "cancelada"})
+        self.servicio.modificar(ADMIN, r.id, {"estado": "en_camino"})
+        with self.assertRaises(ReservaNoCancelable):
             self.servicio.modificar(ANA, r.id, {"estado": "cancelada"})
 
     def test_cancelar_devuelve_los_alevines_al_stock(self):

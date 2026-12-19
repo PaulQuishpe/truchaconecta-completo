@@ -1,6 +1,7 @@
 /**
  * Pestañas según el ROL:
- *  - Criadero:       Ventas · Avisos · Reservas · Perfil
+ *  - Criadero:       Alevines (para reservar) · Avisos · Reservas · Perfil
+ *    ("Ventas" es palabra del ADMINISTRADOR: el criadero ve alevines disponibles para comprar.)
  *  - Administrador:  Inicio (pendientes) · Ventas · Importaciones · Historial · Perfil
  * Tabs.Protected QUITA del menú las pestañas del otro rol (y si alguien intenta abrirlas por
  * enlace, lo devuelve a «Ventas»). Igual el servidor responde 403 a un criadero que pida datos
@@ -37,7 +38,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: "transparent" },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: esAdmin ? "Inicio" : "Ventas", headerShown: false, tabBarIcon: icono(esAdmin ? "🏠" : "🐟") }} />
+      <Tabs.Screen name="index" options={{ title: esAdmin ? "Inicio" : "Alevines", headerShown: false, tabBarIcon: icono(esAdmin ? "🏠" : "🐟") }} />
       <Tabs.Protected guard={!esAdmin}>
         <Tabs.Screen name="avisos" options={{ title: "Avisos", tabBarIcon: icono("🔔"), tabBarBadge: noLeidos > 0 ? noLeidos : undefined }} />
         <Tabs.Screen name="reservas" options={{ title: "Mis reservas", tabBarLabel: "Reservas", tabBarIcon: icono("📋") }} />

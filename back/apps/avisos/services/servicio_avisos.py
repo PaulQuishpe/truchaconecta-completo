@@ -53,9 +53,9 @@ class ServicioAvisos:
         talla = f" de {lote.talla}" if lote.talla else ""
         cuerpo = (
             f"{lote.codigo} · {miles(lote.cantidad_total)} alevines{talla} a {precio(lote.precio_unitario)} c/u. "
-            f"Entrega tentativa {fecha_corta(lote.fecha_entrega)}."
+            f"Entrega tentativa {fecha_corta(lote.fecha_entrega)}. Reserva desde la pestaña «Alevines»."
         )
-        return self._avisar(self._repo.ids_criaderos(), "nueva_venta", "Nueva venta de alevines", cuerpo, lote.id)
+        return self._avisar(self._repo.ids_criaderos(), "nueva_venta", "Nuevos alevines disponibles 🐟", cuerpo, lote.id)
 
     def aviso_reserva(self, usuario_id, titulo, cuerpo, lote_id=None):
         """Un cambio en la reserva de un criadero (pago registrado, en camino, entregada)."""

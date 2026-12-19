@@ -59,7 +59,7 @@ export function AvisosScreen() {
       ) : carga.error ? (
         <ErrorConReintento mensaje={carga.error} alReintentar={() => void carga.recargar()} />
       ) : avisos.length === 0 ? (
-        <Vacio imagen={imagenes.ovaOjada} texto="Aún no tienes avisos. Aquí te contaremos de nuevas ventas y cuándo confirmar." />
+        <Vacio imagen={imagenes.ovaOjada} texto="Aún no tienes avisos. Aquí te contaremos cuando lleguen alevines nuevos y cuándo confirmar." />
       ) : (
         agruparAvisos(avisos).map((g) => (
           <View key={g.titulo} style={styles.grupo}>

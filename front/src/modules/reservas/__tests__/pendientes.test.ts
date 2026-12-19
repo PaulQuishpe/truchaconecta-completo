@@ -44,3 +44,14 @@ describe("cantidadesRapidas", () => {
     expect(cantidadesRapidas(5000, 2000)).toEqual([]);
   });
 });
+
+import { puedeCancelar, puedeModificar } from "../domain/rules/reglasReserva";
+
+describe("CRUD del criadero sobre su reserva", () => {
+  it("cambia la cantidad solo antes de confirmar; cancela hasta que sale en camino", () => {
+    expect([puedeModificar({ estado: "pendiente" }), puedeModificar({ estado: "confirmada" })]).toEqual([true, false]);
+    expect(["pendiente", "confirmada", "en_camino", "entregada", "cancelada"].map((estado) => puedeCancelar({ estado: estado as never }))).toEqual([
+      true, true, false, false, false,
+    ]);
+  });
+});

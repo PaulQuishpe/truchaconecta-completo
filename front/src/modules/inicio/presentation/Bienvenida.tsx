@@ -14,8 +14,8 @@ type Diapositiva = { icono: string; titulo: string; texto: string };
 
 export const GUIA: Record<"criadero" | "admin", Diapositiva[]> = {
   criadero: [
-    { icono: "🔔", titulo: "Te avisamos cuando hay alevines", texto: "Cada vez que el importador publica una venta te llega un aviso. La ves en «Ventas»." },
-    { icono: "🐟", titulo: "Reservas en un toque", texto: "Toca «Reservar», elige cuántos alevines quieres y listo. Hoy no pagas nada y puedes cambiar o cancelar." },
+    { icono: "🔔", titulo: "Te avisamos cuando hay alevines", texto: "Cada vez que llegan alevines nuevos te llega un aviso. Los ves en la pestaña «Alevines»." },
+    { icono: "🐟", titulo: "Reservas en un toque", texto: "Toca «Reservar» y elige cuántos alevines quieres. Hoy no pagas nada. En «Reservas» puedes cambiar la cantidad o cancelar." },
     { icono: "📅", titulo: "Confirmas 15 días antes", texto: "Te avisamos para que elijas dónde recibes y cómo pagas. Quien confirma primero, recibe primero." },
   ],
   admin: [

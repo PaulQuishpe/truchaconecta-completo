@@ -1,7 +1,8 @@
 /**
  * Detalle de una reserva (los dos roles).
- *  - Criadero: cambiar cantidad o cancelar (solo pendiente), confirmar, comprobante, compartir ubicación.
- *  - Administrador: registrar pagos y marcar "En camino" / "Entregada" (avisa al criadero).
+ *  - Criadero (CRUD de SU reserva): ver, cambiar la cantidad (antes de confirmar), confirmar,
+ *    cancelar (reservada o confirmada; ya no cuando va en camino), comprobante, compartir ubicación.
+ *  - Administrador: registrar pagos y marcar "En camino" / "Entregada". NO cancela: eso es del criadero.
  */
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ import { colores } from "@/shared/theme/colores";
 
 import { cambiarCantidad, cambiarEstado, cancelarReserva, obtenerReserva, registrarPago } from "../../composicion";
 import type { EstadoReserva, Reserva } from "../../domain/entities/Reserva";
-import { PAGOS, puedeModificar, TEXTO_ESTADO } from "../../domain/rules/reglasReserva";
+import { PAGOS, puedeCancelar, puedeModificar, TEXTO_ESTADO } from "../../domain/rules/reglasReserva";
 import { Comprobante } from "../components/Comprobante";
 import { LineaAvance } from "../components/LineaAvance";
 
@@ -81,7 +82,8 @@ export function DetalleReservaScreen({ id }: { id: string }) {
     }, "Cantidad actualizada ✅");
 
   const cancelar = async () => {
-    const seguro = await confirmar("¿Cancelar la reserva?", `Los ${miles(r.cantidad)} alevines vuelven a quedar disponibles para otros criaderos.`, { si: "Sí, cancelar", no: "No", peligro: true });
+    const extra = r.estado === "confirmada" ? " Perderás tu lugar en la entrega." + (r.montoPagado > 0 ? " Para la devolución de lo pagado, habla con el importador." : "") : "";
+    const seguro = await confirmar("¿Cancelar la reserva?", `Los ${miles(r.cantidad)} alevines vuelven a quedar disponibles para otros criaderos.${extra}`, { si: "Sí, cancelar", no: "No", peligro: true });
     if (seguro) void ejecutar(() => cancelarReserva.ejecutar(r.id), "Reserva cancelada");
   };
 
@@ -96,7 +98,6 @@ export function DetalleReservaScreen({ id }: { id: string }) {
   const MENSAJE: Partial<Record<EstadoReserva, [string, string, string]>> = {
     en_camino: ["¿Marcar «En camino»?", "Se avisará al criadero que sus alevines van en camino.", "Marcada en camino 🚚"],
     entregada: ["¿Marcar como entregada?", "Se avisará al criadero.", "Entregada ✅"],
-    cancelada: ["¿Cancelar esta reserva?", "Los alevines vuelven a quedar disponibles. Se avisará al criadero.", "Reserva cancelada"],
   };
   const estado = async (nuevo: EstadoReserva) => {
     const [titulo, texto, exito] = MENSAJE[nuevo] ?? ["¿Cambiar el estado?", "", "Estado actualizado ✅"];
@@ -104,6 +105,7 @@ export function DetalleReservaScreen({ id }: { id: string }) {
   };
   const metodo = PAGOS.find((p) => p.valor === r.metodoPago);
   const editable = !esAdmin && puedeModificar(r);
+  const cancelable = !esAdmin && puedeCancelar(r);
 
   return (
     <Pantalla refrescando={carga.refrescando} alRefrescar={() => void carga.recargar()}>
@@ -139,7 +141,16 @@ export function DetalleReservaScreen({ id }: { id: string }) {
           <CampoTexto etiqueta="Alevines" value={cantidad} onChangeText={(t) => setCantidad(t.replace(/\D/g, ""))} keyboardType="number-pad" />
           <Boton titulo="Guardar cantidad" variante="secundario" onPress={() => void guardarCantidad()} cargando={ocupado} />
           <Boton titulo="📅 Confirmar fecha, lugar y pago" variante="aviso" onPress={() => router.push({ pathname: "/reservas/confirmar/[id]", params: { id: r.id } })} />
-          <Boton titulo="Cancelar reserva" variante="peligro" onPress={() => void cancelar()} />
+        </Tarjeta>
+      ) : null}
+
+      {cancelable ? (
+        <Tarjeta>
+          <Text style={styles.subtitulo}>¿Ya no necesitas estos alevines?</Text>
+          <Text style={styles.sub}>
+            {r.estado === "pendiente" ? "Puedes cancelar sin costo." : "Puedes cancelar hasta que tus alevines salgan en camino."}
+          </Text>
+          <Boton titulo="Cancelar reserva" variante="peligro" onPress={() => void cancelar()} cargando={ocupado} />
         </Tarjeta>
       ) : null}
 
@@ -165,7 +176,7 @@ export function DetalleReservaScreen({ id }: { id: string }) {
           {r.estado === "pendiente" ? <Text style={styles.sub}>El criadero aún no confirma: no se puede despachar.</Text> : null}
           {r.estado === "confirmada" ? <Boton titulo="🚚 Marcar «En camino»" variante="primario" onPress={() => void estado("en_camino")} /> : null}
           {r.estado === "confirmada" || r.estado === "en_camino" ? <Boton titulo="✅ Marcar «Entregada»" variante="exito" onPress={() => void estado("entregada")} /> : null}
-          {r.estado === "pendiente" || r.estado === "confirmada" ? <Boton titulo="Cancelar reserva" variante="peligro" onPress={() => void estado("cancelada")} /> : null}
+          {r.estado === "pendiente" || r.estado === "confirmada" ? <Text style={styles.sub}>Si el criadero ya no la quiere, él la cancela desde su app.</Text> : null}
         </Tarjeta>
       ) : null}
 

@@ -47,7 +47,7 @@ export function ReservarScreen({ ventaId }: { ventaId: string }) {
 
   if (carga.cargando) return <Cargando />;
   if (carga.error) return <Pantalla><ErrorConReintento mensaje={carga.error} alReintentar={() => void carga.recargar()} /></Pantalla>;
-  if (!v) return <Pantalla><Vacio texto="La venta ya no está disponible." /></Pantalla>;
+  if (!v) return <Pantalla><Vacio texto="Estos alevines ya no están disponibles." /></Pantalla>;
 
   const paso = v.cantidadMinima >= 1000 ? 1000 : v.cantidadMinima;
   const n = leerEntero(cantidad);

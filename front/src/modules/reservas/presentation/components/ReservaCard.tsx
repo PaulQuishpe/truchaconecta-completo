@@ -1,18 +1,44 @@
-/** Tarjeta de una reserva: cantidad, total, avance, prioridad y pago. */
+/**
+ * Tarjeta de una reserva del CRIADERO: cantidad, total, avance, prioridad y pago, con sus acciones
+ * a la vista (CRUD): ✏️ Cambiar cantidad (antes de confirmar) · Confirmar · Cancelar.
+ */
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useAvisador } from "@/shared/components/Avisador";
+import { Boton } from "@/shared/components/Boton";
+import { avisar, confirmar as preguntar } from "@/shared/dialogo";
+import { mensajeDeError } from "@/shared/errores";
 import { Barra } from "@/shared/components/Barra";
 import { Tarjeta } from "@/shared/components/Tarjeta";
 import { dinero, diasHasta, fechaCorta, miles } from "@/shared/formatos";
 import { colores } from "@/shared/theme/colores";
 
 import type { Reserva } from "../../domain/entities/Reserva";
-import { debeConfirmar } from "../../domain/rules/reglasReserva";
+import { cancelarReserva } from "../../composicion";
+import { debeConfirmar, puedeCancelar, puedeModificar } from "../../domain/rules/reglasReserva";
 import { LineaAvance } from "./LineaAvance";
 
-export function ReservaCard({ reserva: r }: { reserva: Reserva }) {
+export function ReservaCard({ reserva: r, alCambiar }: { reserva: Reserva; alCambiar?: () => void }) {
   const router = useRouter();
+  const { mostrar } = useAvisador();
+  const [cancelando, setCancelando] = useState(false);
+
+  async function cancelar() {
+    const extra = r.estado === "confirmada" ? " Perderás tu lugar en la entrega." : "";
+    if (!(await preguntar("¿Cancelar la reserva?", `${miles(r.cantidad)} alevines de ${r.loteCodigo} vuelven a quedar disponibles.${extra}`, { si: "Sí, cancelar", no: "No", peligro: true }))) return;
+    setCancelando(true);
+    try {
+      await cancelarReserva.ejecutar(r.id);
+      mostrar("Reserva cancelada");
+      alCambiar?.();
+    } catch (e) {
+      avisar("No se pudo cancelar", mensajeDeError(e));
+    } finally {
+      setCancelando(false);
+    }
+  }
   const abrir = () => router.push({ pathname: "/reservas/[id]", params: { id: r.id } });
   const confirmar = () => router.push({ pathname: "/reservas/confirmar/[id]", params: { id: r.id } });
   const faltanParaConfirmar = diasHasta(r.fechaConfirmacion);
@@ -45,6 +71,16 @@ export function ReservaCard({ reserva: r }: { reserva: Reserva }) {
           <Text style={styles.prioridadTexto}>{r.formaEntrega === "retiro" ? "Retiro en punto" : "En mi criadero"}</Text>
         </View>
       ) : null}
+      {puedeModificar(r) || puedeCancelar(r) ? (
+        <View style={styles.acciones}>
+          {puedeModificar(r) ? (
+            <View style={styles.flex}><Boton compacto titulo="✏️ Cambiar cantidad" variante="secundario" onPress={abrir} /></View>
+          ) : null}
+          {puedeCancelar(r) ? (
+            <View style={styles.flex}><Boton compacto titulo="Cancelar" variante="peligro" onPress={() => void cancelar()} cargando={cancelando} /></View>
+          ) : null}
+        </View>
+      ) : null}
       {r.estado !== "pendiente" && r.estado !== "cancelada" ? (
         <View style={styles.pago}>
           <Barra tramos={[{ valor: r.montoPagado, color: colores.exito }]} total={r.total} alto={8} />
@@ -71,5 +107,7 @@ const styles = StyleSheet.create({
   prioridad: { flexDirection: "row", justifyContent: "space-between", backgroundColor: colores.infoFondo, borderRadius: 12, padding: 8 },
   prioridadTexto: { fontSize: 13, fontWeight: "800", color: colores.infoTexto },
   pago: { gap: 4 },
+  acciones: { flexDirection: "row", gap: 8 },
+  flex: { flex: 1 },
   pagado: { fontSize: 13, fontWeight: "800", color: colores.exitoOscuro },
 });

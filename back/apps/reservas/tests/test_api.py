@@ -31,8 +31,8 @@ class PruebasApiReservas(PruebaApi):
         self.assertEqual(self.adjuntar_comprobante(rid).status_code, 200)
         r = self.client.post(f"/api/reservas/{rid}/confirmar/", confirmar, format="json")
         self.assertEqual((r.status_code, r.data["estado"], r.data["formaEntrega"]), (200, "confirmada", "domicilio"))
-        # Ya confirmada: no se cancela
-        self.assertEqual(self.client.patch(f"/api/reservas/{rid}/", {"estado": "cancelada"}, format="json").status_code, 400)
+        # Ya confirmada: la cantidad ya no se cambia (cancelar sí, ver la prueba de cancelación)
+        self.assertEqual(self.client.patch(f"/api/reservas/{rid}/", {"cantidad": 12000}, format="json").status_code, 400)
         # El criadero no registra pagos
         self.assertEqual(self.client.post(f"/api/reservas/{rid}/pagos/", {"monto": "10"}, format="json").status_code, 403)
         # Administrador: pago, en camino, entregada

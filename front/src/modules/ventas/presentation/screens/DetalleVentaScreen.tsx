@@ -1,4 +1,4 @@
-/** CRIADERO: detalle de una venta de alevines y botón "Reservar". */
+/** CRIADERO: detalle de unos alevines disponibles y botón "Reservar". */
 import { useRouter } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -25,7 +25,7 @@ export function DetalleVentaScreen({ id }: { id: string }) {
   if (carga.cargando) return <Cargando />;
   if (carga.error) return <Pantalla><ErrorConReintento mensaje={carga.error} alReintentar={() => void carga.recargar()} /></Pantalla>;
   const v = carga.datos;
-  if (!v) return <Pantalla><Vacio imagen={imagenes.alevines} texto="Esta venta ya no está disponible." /></Pantalla>;
+  if (!v) return <Pantalla><Vacio imagen={imagenes.alevines} texto="Estos alevines ya no están disponibles." /></Pantalla>;
 
   const puedeReservar = v.estado === "abierta" && v.disponible >= v.cantidadMinima;
   return (
@@ -37,14 +37,14 @@ export function DetalleVentaScreen({ id }: { id: string }) {
           titulo="Reservar alevines (pagas después)"
           variante="exito"
           deshabilitado={!puedeReservar}
-          motivo={v.estado !== "abierta" ? "Esta venta ya terminó." : "Ya no quedan alevines suficientes en esta venta."}
+          motivo={v.estado !== "abierta" ? "Estos alevines ya no están disponibles." : "Ya no quedan alevines suficientes."}
           onPress={() => router.push({ pathname: "/reservas/nueva", params: { ventaId: v.id } })}
         />
       }
     >
       <Image source={v.foto ? { uri: v.foto } : imagenes[ilustracionDeVenta(v.producto, v.talla)]} style={styles.foto} resizeMode="cover" accessibilityLabel={`Foto de ${v.codigo}`} />
       <View style={styles.fila}>
-        <Etiqueta texto={v.estado === "abierta" ? "Abierta para reservar" : "Terminada"} tono={v.estado === "abierta" ? "verde" : "gris"} />
+        <Etiqueta texto={v.estado === "abierta" ? "Disponible para reservar" : "Ya no disponible"} tono={v.estado === "abierta" ? "verde" : "gris"} />
         <Text style={styles.codigo}>{v.codigo}</Text>
       </View>
       <Text style={styles.titulo} accessibilityRole="header">{v.producto} {v.talla}</Text>
@@ -72,7 +72,7 @@ export function DetalleVentaScreen({ id }: { id: string }) {
         accessibilityRole="button"
         style={styles.compartir}
       >
-        <Text style={styles.compartirTexto}>Compartir esta venta</Text>
+        <Text style={styles.compartirTexto}>Compartir con otro criadero</Text>
       </Pressable>
     </Pantalla>
   );

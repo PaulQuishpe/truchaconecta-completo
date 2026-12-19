@@ -50,9 +50,14 @@ export function validarConfirmacion(d: DatosConfirmacion, tieneComprobante: bool
   return e;
 }
 
-/** El criadero puede cambiar o cancelar solo mientras no confirme. */
+/** El criadero puede CAMBIAR LA CANTIDAD solo mientras no confirme. */
 export function puedeModificar(r: Pick<Reserva, "estado">): boolean {
   return r.estado === "pendiente";
+}
+
+/** CANCELAR le corresponde al criadero: mientras esté reservada o confirmada (no en camino ni entregada). */
+export function puedeCancelar(r: Pick<Reserva, "estado">): boolean {
+  return r.estado === "pendiente" || r.estado === "confirmada";
 }
 
 /** ¿Hay que pedirle confirmar? (pendiente y ya llegó la fecha de confirmación). */

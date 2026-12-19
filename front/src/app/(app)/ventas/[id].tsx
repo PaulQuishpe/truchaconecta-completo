@@ -1,5 +1,9 @@
-/** La misma ruta para los dos roles: el criadero ve el detalle para reservar; el administrador, el panel. */
-import { useLocalSearchParams } from "expo-router";
+/**
+ * La misma ruta para los dos roles:
+ *  - Criadero: «Alevines disponibles» (detalle para reservar).
+ *  - Administrador: «Venta de alevines» (panel con reservas, entregas y cobros).
+ */
+import { Stack, useLocalSearchParams } from "expo-router";
 
 import { useAuth } from "@/modules/auth/presentation/AuthContext";
 import { DetalleVentaScreen } from "@/modules/ventas/presentation/screens/DetalleVentaScreen";
@@ -8,5 +12,10 @@ import { PanelVentaScreen } from "@/modules/ventas/presentation/screens/PanelVen
 export default function Venta() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { esAdmin } = useAuth();
-  return esAdmin ? <PanelVentaScreen id={id} /> : <DetalleVentaScreen id={id} />;
+  return (
+    <>
+      <Stack.Screen options={{ title: esAdmin ? "Venta de alevines" : "Alevines disponibles" }} />
+      {esAdmin ? <PanelVentaScreen id={id} /> : <DetalleVentaScreen id={id} />}
+    </>
+  );
 }

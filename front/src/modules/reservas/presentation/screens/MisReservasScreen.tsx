@@ -46,11 +46,11 @@ export function MisReservasScreen() {
       ) : carga.error ? (
         <ErrorConReintento mensaje={carga.error} alReintentar={() => void carga.recargar()} />
       ) : activas.length === 0 ? (
-        <Vacio imagen={imagenes.alevinesSaco} texto="No tienes reservas activas. Busca una venta en «Ventas» y reserva tus alevines." />
+        <Vacio imagen={imagenes.alevinesSaco} texto="No tienes reservas activas. Ve a «Alevines» y reserva los que necesites." />
       ) : (
-        activas.map((r) => <ReservaCard key={r.id} reserva={r} />)
+        activas.map((r) => <ReservaCard key={r.id} reserva={r} alCambiar={() => void carga.recargar()} />)
       )}
-      <Recuadro icono="🔒">Solo tú ves tus reservas. El comprobante de pago se guarda en privado.</Recuadro>
+      <Recuadro icono="ℹ️">Puedes cambiar la cantidad hasta que confirmes, y cancelar hasta que tus alevines salgan en camino. Solo tú ves tus reservas.</Recuadro>
       <Text style={styles.nota}>Jala hacia abajo para actualizar.</Text>
     </Pantalla>
   );

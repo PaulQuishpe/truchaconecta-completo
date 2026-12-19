@@ -17,7 +17,11 @@ class VentaCerrada(ReglaIncumplida):
 
 
 class ReservaNoEditable(ReglaIncumplida):
-    mensaje = "Solo puedes cambiar o cancelar tu reserva mientras no la confirmes."
+    mensaje = "Ya confirmaste esta reserva: la cantidad ya no se cambia (sí puedes cancelarla)."
+
+
+class ReservaNoCancelable(ReglaIncumplida):
+    mensaje = "Tus alevines ya van en camino o fueron entregados: la reserva ya no se puede cancelar."
 
 
 class FaltaComprobante(ReglaIncumplida):

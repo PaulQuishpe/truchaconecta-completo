@@ -30,6 +30,7 @@ from apps.reservas.excepciones import (
     EstadoNoPermitido,
     FaltaComprobante,
     PagoInvalido,
+    ReservaNoCancelable,
     ReservaNoEditable,
     ReservaNoEncontrada,
     SinOvasSuficientes,
@@ -148,11 +149,15 @@ class ServicioReservas:
         if actor.es_admin:
             return self._cambiar_estado_admin(actual, datos)
 
-        # El criadero solo cambia o cancela mientras NO haya confirmado.
+        # CANCELAR lo decide el CRIADERO (dueño de la reserva): mientras esté reservada o confirmada.
+        # Cuando ya va en camino o se entregó, ya no.
+        if datos.get("estado") == "cancelada":
+            if actual.estado not in ("pendiente", "confirmada"):
+                raise ReservaNoCancelable()
+            return self._reservas.actualizar(actual, {"estado": "cancelada"})
+        # CAMBIAR LA CANTIDAD solo mientras NO haya confirmado (al confirmar gana prioridad).
         if actual.estado != "pendiente":
             raise ReservaNoEditable()
-        if datos.get("estado") == "cancelada":
-            return self._reservas.actualizar(actual, {"estado": "cancelada"})
         if datos.get("estado") not in (None, "pendiente"):
             raise EstadoNoPermitido("Para confirmar usa «Confirmar reserva».")
         if "cantidad" not in datos:
@@ -176,14 +181,18 @@ class ServicioReservas:
             cambios["fecha_entrega_estimada"] = datos["fecha_entrega_estimada"]
         estado = datos.get("estado")
         if estado and estado != actual.estado:
+            # El administrador DESPACHA (en camino / entregada). Cancelar le corresponde al criadero.
             permitidos = {
-                "pendiente": {"cancelada"},
-                "confirmada": {"en_camino", "entregada", "cancelada"},
+                "confirmada": {"en_camino", "entregada"},
                 "en_camino": {"entregada", "confirmada"},
             }
             if estado not in permitidos.get(actual.estado, set()):
                 raise EstadoNoPermitido(
-                    "Primero el criadero debe confirmar la reserva." if actual.estado == "pendiente" else "Ese cambio de estado no está permitido."
+                    "Cancelar la reserva le corresponde al criadero."
+                    if estado == "cancelada"
+                    else "Primero el criadero debe confirmar la reserva."
+                    if actual.estado == "pendiente"
+                    else "Ese cambio de estado no está permitido."
                 )
             cambios["estado"] = estado
             if estado == "entregada":
