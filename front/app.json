@@ -92,6 +92,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "0fb56682-c3b9-42cf-aa5f-091293eb6faf"
+      }
+    },
+    "owner": "paulquishpe"
   }
 }
