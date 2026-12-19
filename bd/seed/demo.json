@@ -1,0 +1,33 @@
+{
+  "_explicacion": "Datos de demostración. Los carga 'python manage.py cargar_demo' (lo hace solo el contenedor back). Las contraseñas de los criaderos salen de DEMO_PASSWORD del .env.",
+  "criaderos": [
+    {"nombre": "Ana Pérez", "email": "ana@criadero.ec", "telefono": "0991234567", "negocio": "Criadero Río Blanco"},
+    {"nombre": "Luis Mora", "email": "luis@criadero.ec", "telefono": "0987654321", "negocio": "Truchas El Páramo"},
+    {"nombre": "María Quishpe", "email": "maria@criadero.ec", "telefono": "0998877665", "negocio": "Granja Los Andes"}
+  ],
+  "importaciones": [
+    {"codigo": "IMP-2026-01", "pais": "Chile", "proveedor": "Salmones Andes", "fecha_llegada": "2026-02-10", "cantidad_ovas": 100000, "alevines_obtenidos": 74000, "costo": "4800.00", "certificado": "CL-2026-114"},
+    {"codigo": "IMP-2026-02", "pais": "España", "proveedor": "Piscifactoría Navarra", "fecha_llegada": "2026-06-02", "cantidad_ovas": 120000, "alevines_obtenidos": 85000, "costo": "5160.00", "certificado": "ES-ZS-2026-2210"},
+    {"codigo": "IMP-2026-04", "pais": "Dinamarca", "proveedor": "AquaSearch", "fecha_llegada": "2026-10-15", "cantidad_ovas": 150000, "alevines_obtenidos": 125000, "costo": "6750.00", "certificado": "DK-2026-881"}
+  ],
+  "ventas": [
+    {"codigo": "ALV-2026-003", "importacion": "IMP-2026-01", "talla": "3-5 cm", "cantidad_total": 74000, "cantidad_minima": 1000, "precio_unitario": "0.15", "fecha_entrega": "2026-04-18", "estado": "cerrada", "foto": "lote-alevines.jpg"},
+    {"codigo": "ALV-2026-007", "importacion": "IMP-2026-02", "talla": "3-5 cm", "cantidad_total": 45000, "cantidad_minima": 1000, "precio_unitario": "0.15", "fecha_entrega": "2026-07-20", "estado": "cerrada", "foto": "lote-alevines.jpg"},
+    {"codigo": "ALV-2026-009", "importacion": "IMP-2026-02", "talla": "5-7 cm", "cantidad_total": 40000, "cantidad_minima": 2000, "precio_unitario": "0.20", "fecha_entrega": "2026-11-12", "estado": "cerrada", "foto": "lote-alevines.jpg"},
+    {"codigo": "ALV-2027-001", "importacion": "IMP-2026-04", "producto": "Alevín con saco vitelino", "talla": "con saco", "cantidad_total": 15000, "cantidad_minima": 1000, "precio_unitario": "0.09", "fecha_entrega": "2027-01-10", "punto_retiro": "Bodega TruchaConecta, Papallacta km 3", "foto": "lote-alevines-saco.jpg"},
+    {"codigo": "ALV-2027-002", "importacion": "IMP-2026-04", "talla": "3-5 cm", "cantidad_total": 50000, "cantidad_minima": 1000, "precio_unitario": "0.15", "fecha_entrega": "2027-02-01", "punto_retiro": "Bodega TruchaConecta, Papallacta km 3", "foto": "lote-alevines.jpg"},
+    {"codigo": "ALV-2027-003", "importacion": "IMP-2026-04", "talla": "5-7 cm", "cantidad_total": 60000, "cantidad_minima": 2000, "precio_unitario": "0.22", "fecha_entrega": "2027-02-20", "punto_retiro": "Bodega TruchaConecta, Papallacta km 3", "foto": "lote-alevines.jpg"}
+  ],
+  "reservas": [
+    {"criadero": "ana@criadero.ec", "venta": "ALV-2026-003", "cantidad": 4000, "estado": "entregada", "metodo_pago": "transferencia", "forma_entrega": "domicilio", "pagado": "total"},
+    {"criadero": "ana@criadero.ec", "venta": "ALV-2026-007", "cantidad": 6000, "estado": "entregada", "metodo_pago": "contra_entrega", "forma_entrega": "domicilio", "pagado": "total"},
+    {"criadero": "ana@criadero.ec", "venta": "ALV-2026-009", "cantidad": 15000, "estado": "entregada", "metodo_pago": "anticipo", "forma_entrega": "domicilio", "pagado": "total"},
+    {"criadero": "luis@criadero.ec", "venta": "ALV-2026-003", "cantidad": 70000, "estado": "entregada", "metodo_pago": "transferencia", "forma_entrega": "retiro", "pagado": "total"},
+    {"criadero": "luis@criadero.ec", "venta": "ALV-2026-007", "cantidad": 39000, "estado": "entregada", "metodo_pago": "transferencia", "forma_entrega": "retiro", "pagado": "total"},
+    {"criadero": "maria@criadero.ec", "venta": "ALV-2026-009", "cantidad": 25000, "estado": "entregada", "metodo_pago": "anticipo", "forma_entrega": "domicilio", "pagado": "4400.00"},
+    {"criadero": "ana@criadero.ec", "venta": "ALV-2027-001", "cantidad": 10000, "estado": "pendiente"},
+    {"criadero": "luis@criadero.ec", "venta": "ALV-2027-002", "cantidad": 10000, "estado": "confirmada", "metodo_pago": "transferencia", "forma_entrega": "retiro", "pagado": "total"},
+    {"criadero": "ana@criadero.ec", "venta": "ALV-2027-002", "cantidad": 5000, "estado": "confirmada", "metodo_pago": "anticipo", "forma_entrega": "domicilio", "pagado": "375.00"},
+    {"criadero": "maria@criadero.ec", "venta": "ALV-2027-002", "cantidad": 7000, "estado": "pendiente"}
+  ]
+}

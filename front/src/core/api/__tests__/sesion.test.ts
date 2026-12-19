@@ -140,3 +140,15 @@ describe("leerError (formato de Django REST Framework)", () => {
     expect(leerError(null, 429).mensaje).toMatch(/Demasiados intentos/);
   });
 });
+
+import { urlApiEnNavegador } from "../clienteApi";
+
+describe("urlApiEnNavegador (versión para el computador)", () => {
+  it("en localhost usa el servidor de la misma máquina", () => {
+    expect(urlApiEnNavegador({ hostname: "localhost", protocol: "http:" })).toBe("http://localhost:8000/api");
+  });
+  it("fuera de localhost (o en el celular) usa el .env", () => {
+    expect(urlApiEnNavegador({ hostname: "192.168.1.10", protocol: "http:" })).toBeNull();
+    expect(urlApiEnNavegador(undefined)).toBeNull();
+  });
+});

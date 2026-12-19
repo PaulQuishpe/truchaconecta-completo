@@ -1,31 +1,61 @@
-export type MetodoPago = "transferencia" | "deposito" | "efectivo";
-export type EstadoReserva = "pendiente" | "confirmada" | "entregada" | "cancelada";
+/** Una RESERVA de alevines que hace un criadero. */
+export type EstadoReserva = "pendiente" | "confirmada" | "en_camino" | "entregada" | "cancelada";
+export type MetodoPago = "transferencia" | "anticipo" | "contra_entrega" | "tarjeta";
+export type FormaEntrega = "domicilio" | "retiro";
 
-export const METODOS_PAGO: MetodoPago[] = ["transferencia", "deposito", "efectivo"];
-export const ESTADOS_RESERVA: EstadoReserva[] = ["pendiente", "confirmada", "entregada", "cancelada"];
-
-/** Una reserva de ovas que hace un negociante sobre un lote. */
 export interface Reserva {
   id: string;
   usuarioId: string;
   loteId: string;
-  cantidad: number;
-  total: number;
-  metodoPago: MetodoPago;
-  requiereFactura: boolean;
-  facturaNombre: string;
-  facturaIdentificacion: string;
-  facturaEmail: string;
-  ubicacionEntrega: string;
-  /** Semana 7: punto GPS de entrega ("Usar mi ubicación"); null si no se registró. */
-  latitud?: number | null;
-  longitud?: number | null;
-  fechaEntregaEstimada: string | null; // AAAA-MM-DD; la define el administrador
-  comprobantePath: string | null; // ruta del comprobante en el almacenamiento
-  estado: EstadoReserva;
-  // Datos del lote y del negociante, para mostrar en las listas
   loteCodigo: string;
   producto: string;
+  talla: string;
+  precioUnitario: number;
+  fechaEntregaVenta: string;
+  fechaConfirmacion: string;
+  puntoRetiro: string;
+  cantidad: number;
+  total: number;
+  montoPagado: number;
+  saldo: number;
+  metodoPago: MetodoPago | "";
+  formaEntrega: FormaEntrega | "";
+  ubicacionEntrega: string;
+  latitud: number | null;
+  longitud: number | null;
+  fechaEntregaEstimada: string | null;
+  confirmadaEn: string | null;
+  entregadaEn: string | null;
+  creadoEn: string;
+  comprobantePath: string | null;
+  estado: EstadoReserva;
+  /** 1 = recibe primero. null si está entregada o cancelada. */
+  prioridad: number | null;
   usuarioNombre: string;
   negocio: string;
+  /** Teléfono del criadero (para el botón «Llamar» del administrador). */
+  telefono?: string;
+}
+
+/** Lo que el criadero elige al CONFIRMAR (15 días antes). */
+export interface DatosConfirmacion {
+  fechaEntrega: string;
+  formaEntrega: FormaEntrega | "";
+  metodoPago: MetodoPago | "";
+  ubicacionEntrega: string;
+  latitud: number | null;
+  longitud: number | null;
+}
+
+/** Una fila del orden de entrega (panel del administrador). */
+export interface FilaEntrega {
+  prioridad: number;
+  asignado: number;
+  cobertura: "completa" | "parcial" | "sin_stock";
+  reserva: Reserva;
+}
+
+export interface ImagenComprobante {
+  base64: string;
+  tipo: string;
 }

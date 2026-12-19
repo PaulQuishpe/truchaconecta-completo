@@ -1,32 +1,32 @@
 /** Pruebas de la LÓGICA PURA de periféricos (sin cámara, GPS ni red). */
 import { crearDetectorSacudida, magnitud } from "../domain/logica/detectorSacudida";
-import { enlaceMapa, mensajeDeLote, mensajeDeReserva } from "../domain/logica/formatoCompartir";
-import { enlaceDeLote, interpretarCodigo } from "../domain/logica/interpretarCodigo";
+import { enlaceMapa, mensajeDeReserva, mensajeDeVenta } from "../domain/logica/formatoCompartir";
+import { enlaceDeVenta, interpretarCodigo } from "../domain/logica/interpretarCodigo";
 import { FOTO_MAX_BYTES, validarFoto } from "../domain/logica/validarFoto";
 
 const ID = "3f2b8c1e-5a4d-4e6f-9a1b-0c2d3e4f5a6b";
 
 describe("interpretarCodigo", () => {
-  it("reconoce el enlace de un lote", () => {
-    expect(interpretarCodigo(`truchaconecta://lote/${ID}`)).toEqual({ tipo: "lote", id: ID });
+  it("reconoce el enlace de una venta (y el formato anterior de lote)", () => {
+    expect(interpretarCodigo(`truchaconecta://lote/${ID}`)).toEqual({ tipo: "venta", id: ID });
   });
   it("acepta también el esquema de app.json", () => {
-    expect(interpretarCodigo(`truchaconectaintegrador://lote/${ID}/`)).toEqual({ tipo: "lote", id: ID });
+    expect(interpretarCodigo(`truchaconectaintegrador://lote/${ID}/`)).toEqual({ tipo: "venta", id: ID });
   });
   it("acepta un UUID suelto (en mayúsculas lo normaliza)", () => {
-    expect(interpretarCodigo(`  ${ID.toUpperCase()} `)).toEqual({ tipo: "lote", id: ID });
+    expect(interpretarCodigo(`  ${ID.toUpperCase()} `)).toEqual({ tipo: "venta", id: ID });
   });
   it("un código de barras (EAN-13) se usa como búsqueda", () => {
     expect(interpretarCodigo("7861001234567")).toEqual({ tipo: "busqueda", texto: "7861001234567" });
   });
-  it("un enlace con id inválido NO abre un lote", () => {
+  it("un enlace con id inválido NO abre una venta", () => {
     expect(interpretarCodigo("truchaconecta://lote/123").tipo).toBe("busqueda");
   });
   it("texto vacío no hace nada", () => {
     expect(interpretarCodigo("   ")).toEqual({ tipo: "vacio" });
   });
-  it("enlaceDeLote e interpretarCodigo son inversos", () => {
-    expect(interpretarCodigo(enlaceDeLote(ID))).toEqual({ tipo: "lote", id: ID });
+  it("enlaceDeVenta e interpretarCodigo son inversos", () => {
+    expect(interpretarCodigo(enlaceDeVenta(ID))).toEqual({ tipo: "venta", id: ID });
   });
 });
 
@@ -65,10 +65,10 @@ describe("validarFoto", () => {
 });
 
 describe("mensajes para compartir", () => {
-  it("el lote incluye código, disponibilidad y el enlace para el escáner", () => {
-    const m = mensajeDeLote({ id: ID, codigo: "LOTE-1", producto: "Ova", disponible: 5000, precioUnitario: 0.045, fechaLlegadaEstimada: "2026-12-15" });
+  it("la venta incluye código, disponibilidad y el enlace para el escáner", () => {
+    const m = mensajeDeVenta({ id: ID, codigo: "LOTE-1", talla: "3-5 cm", disponible: 5000, precioUnitario: 0.15, fechaEntrega: "2027-02-01" });
     expect(m.titulo).toBe("LOTE-1");
-    expect(m.texto).toContain(`truchaconecta://lote/${ID}`);
+    expect(m.texto).toContain(`truchaconecta://venta/${ID}`);
   });
   it("la reserva con GPS incluye el enlace a Google Maps", () => {
     const m = mensajeDeReserva({ loteCodigo: "LOTE-1", cantidad: 5000, ubicacionEntrega: "Papallacta", latitud: -0.22, longitud: -78.51 });

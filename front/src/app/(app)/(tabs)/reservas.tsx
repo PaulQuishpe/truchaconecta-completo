@@ -1,3 +1,3 @@
-import { ListaReservasScreen } from "@/modules/reservas/presentation/screens/ListaReservasScreen";
+import { MisReservasScreen } from "@/modules/reservas/presentation/screens/MisReservasScreen";
 
-export default ListaReservasScreen;
+export default MisReservasScreen;

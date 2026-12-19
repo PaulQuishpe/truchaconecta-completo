@@ -12,4 +12,8 @@ def construir_repositorio_lotes():
 
 
 def construir_servicio_lotes():
-    return ServicioLotes(construir_repositorio_lotes())
+    # Importaciones y avisos se importan aquí dentro para evitar importaciones circulares.
+    from apps.avisos.contenedor import construir_servicio_avisos
+    from apps.importaciones.contenedor import construir_repositorio_importaciones
+
+    return ServicioLotes(construir_repositorio_lotes(), construir_repositorio_importaciones(), construir_servicio_avisos())

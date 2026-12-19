@@ -1,0 +1,29 @@
+# Cada hora le pide al servidor en la nube que envíe los avisos "Confirma tu reserva"
+# (15 días antes de la entrega). Reemplaza al servicio "avisos" de docker-compose, que en
+# Render sería de pago. Usa dos secretos del repositorio (Settings > Secrets and variables > Actions):
+#   API_URL               https://truchaconecta-api.onrender.com/api
+#   RECORDATORIOS_TOKEN   el mismo valor que tiene Render en sus variables
+name: Recordatorios de confirmación
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora, al minuto 17
+  workflow_dispatch: {}    # también se puede lanzar a mano desde la pestaña Actions
+
+jobs:
+  recordar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar al servidor (espera si estaba dormido)
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          TOKEN: ${{ secrets.RECORDATORIOS_TOKEN }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "Faltan los secretos API_URL y RECORDATORIOS_TOKEN: no se hace nada."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 4 --retry-delay 20 --retry-all-errors --max-time 90 \
+            -X POST "$API_URL/avisos/recordatorios/" \
+            -H "X-Token-Recordatorios: $TOKEN"

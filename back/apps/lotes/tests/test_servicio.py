@@ -1,47 +1,67 @@
-"""Pruebas UNITARIAS del servicio de lotes (sin base de datos)."""
+"""Pruebas UNITARIAS del servicio de ventas de alevines (repositorios en memoria, sin base de datos)."""
 from datetime import date
 from decimal import Decimal
 
 from django.test import SimpleTestCase
 
-from apps.lotes.excepciones import CodigoDuplicado, LoteConReservas, LoteNoEncontrado
+from apps.lotes.excepciones import CodigoDuplicado, LoteConReservas, LoteNoEncontrado, SinAlevinesEnImportacion
 from apps.lotes.services import ServicioLotes
-from apps.lotes.tests.memoria import RepositorioLotesMemoria
-
-DATOS = {
-    "codigo": "LOTE-ESP-001", "producto": "Ova embrionada de trucha arcoíris", "origen": "España",
-    "cantidad_total": 10000, "precio_unitario": Decimal("0.045"), "fecha_importacion": date(2026, 12, 1),
-    "fecha_llegada_estimada": date(2026, 12, 15), "estado": "planificado", "doc_sanitaria": "",
-}
+from apps.lotes.tests.memoria import ImportacionesMemoria, NotificadorMemoria, RepositorioLotesMemoria
+from apps.nucleo.excepciones import ErrorValidacion
 
 
-class PruebasServicioLotes(SimpleTestCase):
+class PruebasServicioVentas(SimpleTestCase):
     def setUp(self):
         self.repo = RepositorioLotesMemoria()
-        self.servicio = ServicioLotes(self.repo)
+        self.importaciones = ImportacionesMemoria(self.repo)
+        self.avisos = NotificadorMemoria()
+        self.servicio = ServicioLotes(self.repo, self.importaciones, self.avisos)
+        self.imp = self.importaciones.agregar(capacidad=100000)
 
-    def test_codigo_repetido_sin_distinguir_mayusculas_es_conflicto_en_el_campo_codigo(self):
-        self.servicio.crear(DATOS)
-        with self.assertRaises(CodigoDuplicado) as error:
-            self.servicio.crear({**DATOS, "codigo": "lote-esp-001"})
-        self.assertEqual(error.exception.campo, "codigo")
+    def datos(self, **cambios):
+        base = {"importacion_id": self.imp.id, "talla": "3-5 cm", "cantidad_total": 50000, "cantidad_minima": 1000,
+                "precio_unitario": Decimal("0.15"), "fecha_entrega": date(2027, 2, 1), "estado": "abierta"}
+        return {**base, **cambios}
 
-    def test_al_editar_conservar_su_codigo_no_es_conflicto(self):
-        lote = self.servicio.crear(DATOS)
-        self.assertEqual(self.servicio.actualizar(lote.id, {**DATOS, "estado": "recibido"}).estado, "recibido")
+    def test_genera_el_codigo_y_avisa_a_los_criaderos(self):
+        venta = self.servicio.crear(self.datos())
+        self.assertEqual(venta.codigo, "ALV-2027-001")
+        self.assertEqual(self.servicio.crear(self.datos(cantidad_total=10000)).codigo, "ALV-2027-002")
+        self.assertEqual(self.avisos.nuevas, ["ALV-2027-001", "ALV-2027-002"])
 
-    def test_busca_por_texto_y_estado_limpiando_espacios(self):
-        self.servicio.crear(DATOS)
-        self.servicio.crear({**DATOS, "codigo": "LOTE-B", "producto": "Ova de trucha marrón", "estado": "recibido"})
-        self.assertEqual([l.codigo for l in self.servicio.listar("  marrón ")], ["LOTE-B"])
-        self.assertEqual([l.codigo for l in self.servicio.listar(estado="planificado")], ["LOTE-ESP-001"])
+    def test_no_pone_a_la_venta_mas_alevines_de_los_que_quedan_en_la_importacion(self):
+        self.servicio.crear(self.datos(cantidad_total=80000))
+        with self.assertRaises(SinAlevinesEnImportacion) as error:
+            self.servicio.crear(self.datos(cantidad_total=30000))
+        self.assertIn("20.000", error.exception.campos["cantidadTotal"][0])
 
-    def test_no_se_elimina_un_lote_con_reservas(self):
-        lote = self.servicio.crear(DATOS)
-        self.repo.reservado[lote.id] = {"r1": 100}
+    def test_importacion_inexistente_es_error_en_su_campo(self):
+        with self.assertRaises(ErrorValidacion) as error:
+            self.servicio.crear(self.datos(importacion_id="no-existe"))
+        self.assertIn("importacionId", error.exception.campos)
+
+    def test_codigo_repetido_es_conflicto(self):
+        self.servicio.crear(self.datos(codigo="ALV-X1"))
+        with self.assertRaises(CodigoDuplicado):
+            self.servicio.crear(self.datos(codigo="alv-x1", cantidad_total=100))
+
+    def test_bajar_la_cantidad_por_mortalidad_se_permite_aunque_haya_reservas(self):
+        venta = self.servicio.crear(self.datos(cantidad_total=50000))
+        self.repo.reservado[venta.id] = {"r1": 40000}
+        actualizada = self.servicio.actualizar(venta.id, {"cantidad_total": 30000})
+        self.assertEqual((actualizada.cantidad_total, actualizada.disponible), (30000, 0))
+
+    def test_los_criaderos_solo_ven_ventas_abiertas(self):
+        self.servicio.crear(self.datos())
+        otra = self.servicio.crear(self.datos(cantidad_total=100))
+        self.servicio.actualizar(otra.id, {"estado": "cerrada"})
+        self.assertEqual(len(self.servicio.listar(solo_abiertas=True)), 1)
+        self.assertEqual(len(self.servicio.listar()), 2)
+
+    def test_no_se_elimina_una_venta_con_reservas_y_la_inexistente_es_404(self):
+        venta = self.servicio.crear(self.datos())
+        self.repo.reservado[venta.id] = {"r1": 1000}
         with self.assertRaises(LoteConReservas):
-            self.servicio.eliminar(lote.id)
-
-    def test_lote_inexistente_es_no_encontrado(self):
+            self.servicio.eliminar(venta.id)
         with self.assertRaises(LoteNoEncontrado):
             self.servicio.obtener("no-existe")

@@ -15,8 +15,11 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.cuentas import bloqueo
 from apps.cuentas.contenedor import construir_servicio_cuentas
+from apps.cuentas.permisos import EsAdministrador
 from apps.cuentas.serializers import (
+    AdministradorSerializer,
     LoginSerializer,
     PerfilSerializer,
     RefreshSerializer,
@@ -77,14 +80,16 @@ class ControladorLogin(ControladorPublico):
         serializador = self.get_serializer(data=request.data)
         serializador.is_valid(raise_exception=True)
         # El nombre de usuario de Django es el correo en minúsculas.
-        usuario = authenticate(
-            request,
-            username=serializador.validated_data["email"].strip().lower(),
-            password=serializador.validated_data["password"],
-        )
+        email = serializador.validated_data["email"].strip().lower()
+        ip = bloqueo.ip_de(request)
+        # BLOQUEO TEMPORAL: si el correo o la IP acumularon varios fallos, 429 aunque la clave sea correcta.
+        bloqueo.verificar(email, ip)
+        usuario = authenticate(request, username=email, password=serializador.validated_data["password"])
         if usuario is None:
+            bloqueo.registrar_fallo(email, ip)
             # El mismo mensaje para "no existe" y "clave mala": no se revela qué correos están registrados.
             raise AuthenticationFailed("Correo o contraseña incorrectos.")
+        bloqueo.limpiar(email, ip)
         return self.sesion(usuario)
 
 
@@ -122,3 +127,28 @@ class ControladorPerfil(GenericAPIView):
     @extend_schema(tags=["Cuentas"])
     def get(self, request):
         return Response(PerfilSerializer(self.fabrica_servicio().perfil(request.user)).data)
+
+
+class ControladorAdministradores(GenericAPIView):
+    """GET  /api/auth/administradores/ -> lista de administradores.
+    POST /api/auth/administradores/ -> un administrador crea OTRO administrador (201).
+
+    El registro público de la app SIEMPRE crea criaderos: así nadie puede darse permisos de
+    administrador a sí mismo. Un criadero que llame aquí recibe 403.
+    """
+
+    permission_classes = [EsAdministrador]
+    serializer_class = AdministradorSerializer
+    fabrica_servicio = staticmethod(construir_servicio_cuentas)
+
+    @extend_schema(responses={200: PerfilSerializer(many=True)}, tags=["Cuentas"])
+    def get(self, request):
+        return Response(PerfilSerializer(self.fabrica_servicio().administradores(), many=True).data)
+
+    @extend_schema(responses={201: PerfilSerializer}, tags=["Cuentas"])
+    def post(self, request):
+        serializador = self.get_serializer(data=request.data)
+        serializador.is_valid(raise_exception=True)
+        servicio = self.fabrica_servicio()
+        usuario = servicio.crear_administrador(request.user, **serializador.validated_data)
+        return Response(PerfilSerializer(servicio.perfil(usuario)).data, status=status.HTTP_201_CREATED)

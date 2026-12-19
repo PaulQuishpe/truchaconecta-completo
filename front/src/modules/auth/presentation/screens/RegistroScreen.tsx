@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { Boton } from "@/shared/components/Boton";
 import { Encabezado } from "@/shared/components/Encabezado";
 import { CampoTexto } from "@/shared/components/CampoTexto";
 import { ErrorApi } from "@/core/api/clienteApi";
+import { avisar } from "@/shared/dialogo";
 import { mensajeDeError } from "@/shared/errores";
 import { colores } from "@/shared/theme/colores";
 import { imagenes } from "@/shared/theme/imagenes";
@@ -29,7 +30,7 @@ export function RegistroScreen() {
       if (!resultado.ok) {
         setErrores(resultado.errores);
       } else if (!resultado.perfil) {
-        Alert.alert("Revisa tu correo", "Te enviamos un enlace para confirmar la cuenta. Luego inicia sesión.");
+        avisar("Revisa tu correo", "Te enviamos un enlace para confirmar la cuenta. Luego inicia sesión.");
       }
     } catch (e) {
       // Semana 6: si el servidor devuelve errores por campo (400 o 409), se pintan junto a cada casilla.
@@ -46,15 +47,15 @@ export function RegistroScreen() {
 
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-      <Encabezado imagen={imagenes.ovas} titulo="Únete a TruchaConecta" subtitulo="Reserva ovas embrionadas para tu criadero en minutos." />
-      <Text style={styles.nota}>Las cuentas nuevas son de negociante. La cuenta de administrador la asigna el importador.</Text>
+      <Encabezado imagen={imagenes.alevines} titulo="Únete a TruchaConecta" subtitulo="Reserva alevines de trucha para tu criadero en pocos pasos." />
+      <Text style={styles.nota}>Las cuentas nuevas son de criadero (comprador). La cuenta de administrador la asigna el importador.</Text>
       <CampoTexto etiqueta="Nombre completo" value={datos.nombre} onChangeText={cambiar("nombre")} error={errores.nombre} autoCapitalize="words" />
       <CampoTexto etiqueta="Correo" value={datos.email} onChangeText={cambiar("email")} error={errores.email} keyboardType="email-address" />
-      <CampoTexto etiqueta="Contraseña (mínimo 8, no solo números)" value={datos.password} onChangeText={cambiar("password")} error={errores.password} secureTextEntry />
+      <CampoTexto etiqueta="Contraseña (mínimo 8, no solo números)" value={datos.password} onChangeText={cambiar("password")} error={errores.password} contrasena />
       <CampoTexto etiqueta="Teléfono" value={datos.telefono} onChangeText={cambiar("telefono")} error={errores.telefono} keyboardType="phone-pad" />
       <CampoTexto etiqueta="Negocio o criadero" value={datos.negocio} onChangeText={cambiar("negocio")} error={errores.negocio} autoCapitalize="words" />
       {errorGeneral ? <Text style={styles.error}>{errorGeneral}</Text> : null}
-      <Boton titulo="Crear cuenta" onPress={crearCuenta} cargando={enviando} />
+      <Boton titulo="Crear cuenta" variante="exito" onPress={crearCuenta} cargando={enviando} />
     </ScrollView>
   );
 }

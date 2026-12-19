@@ -11,14 +11,27 @@
  */
 import { almacenSeguro } from "./almacenSeguro";
 import { GestorSesion } from "./gestorSesion";
+import { despertar, esperaMaxima, marcarDespierto } from "./servidor";
 import type { Tokens } from "./tokens";
 
 const ESPERA_MAXIMA_MS = 15000;
 /** Subir una foto por Wi-Fi puede tardar más que una petición normal. */
 const ESPERA_ARCHIVOS_MS = 60000;
 
+/**
+ * En el COMPUTADOR (navegador en http://localhost:8081) el servidor está en la misma máquina:
+ * se usa http://localhost:8000/api y no hace falta saber la IP. En el celular se usa el .env.
+ */
+export function urlApiEnNavegador(ubicacion: { hostname: string; protocol: string } | undefined): string | null {
+  if (!ubicacion) return null;
+  if (ubicacion.hostname !== "localhost" && ubicacion.hostname !== "127.0.0.1") return null;
+  return `${ubicacion.protocol}//localhost:8000/api`;
+}
+
 /** Expo solo expone al código las variables que empiezan con EXPO_PUBLIC_. */
 export function obtenerUrlApi(): string {
+  const local = urlApiEnNavegador(typeof window !== "undefined" && window.location ? window.location : undefined);
+  if (local) return local;
   const url = process.env.EXPO_PUBLIC_API_URL;
   if (!url) {
     throw new ErrorApi(
@@ -48,8 +61,12 @@ export interface OpcionesPeticion {
   publica?: boolean;
   /** Semana 7: datos con archivos (multipart/form-data), por ejemplo la foto del lote. */
   formulario?: FormData;
+  /** true = el cuerpo lleva un archivo en base64 (foto, comprobante, documento): espera más tiempo. */
+  archivos?: boolean;
   /** Uso interno: marca el segundo intento tras renovar el token. */
   reintento?: boolean;
+  /** Uso interno: segundo intento tras esperar a que el servidor despierte. */
+  reintentoDespertar?: boolean;
 }
 
 /** Pide al servidor un par nuevo de tokens (rotación del refresh). */
@@ -114,7 +131,8 @@ export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown
   const url = `${obtenerUrlApi()}${ruta}`;
   const token = opciones.publica ? null : await gestor.obtenerAcceso();
   const cancelador = new AbortController();
-  const temporizador = setTimeout(() => cancelador.abort(), opciones.formulario ? ESPERA_ARCHIVOS_MS : ESPERA_MAXIMA_MS);
+  // Si el servidor en la nube está "dormido", se le da hasta 90 s para despertar.
+  const temporizador = setTimeout(() => cancelador.abort(), esperaMaxima(opciones.formulario || opciones.archivos ? ESPERA_ARCHIVOS_MS : ESPERA_MAXIMA_MS));
 
   const cabeceras: Record<string, string> = { Accept: "application/json" };
   // Con FormData NO se escribe Content-Type: fetch lo calcula y agrega el separador (boundary).
@@ -130,13 +148,18 @@ export async function peticion<T>(metodo: Metodo, ruta: string, cuerpo?: unknown
       signal: cancelador.signal,
     });
   } catch {
-    throw new ErrorApi(
-      "No se pudo conectar con el servidor. Revisa que esté encendido y que el celular esté en la misma red.",
-      0,
-    );
+    throw new ErrorApi("No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.", 0);
   } finally {
     clearTimeout(temporizador);
   }
+
+  // Render, mientras despierta, puede responder su página de espera (HTML) en vez de JSON:
+  // se espera a que despierte y se repite UNA vez.
+  const tipo = respuesta.headers?.get?.("content-type") ?? "";
+  if (tipo.includes("text/html") && !opciones.reintentoDespertar) {
+    if (await despertar(obtenerUrlApi())) return peticion<T>(metodo, ruta, cuerpo, { ...opciones, reintentoDespertar: true });
+  }
+  if (respuesta.status < 500) marcarDespierto();
 
   // 401 en una petición privada: el access venció. Se renueva UNA vez y se repite.
   if (respuesta.status === 401 && !opciones.publica && !opciones.reintento && token) {

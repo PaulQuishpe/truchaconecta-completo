@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { FormularioReservaScreen } from "@/modules/reservas/presentation/screens/FormularioReservaScreen";
+import { ReservarScreen } from "@/modules/reservas/presentation/screens/ReservarScreen";
 
 export default function NuevaReserva() {
-  const { loteId } = useLocalSearchParams<{ loteId: string }>();
-  return <FormularioReservaScreen loteId={loteId} />;
+  const { ventaId } = useLocalSearchParams<{ ventaId: string }>();
+  return <ReservarScreen ventaId={ventaId} />;
 }

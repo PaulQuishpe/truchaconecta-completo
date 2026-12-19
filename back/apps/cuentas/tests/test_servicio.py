@@ -25,6 +25,9 @@ class RepositorioUsuariosMemoria(RepositorioUsuarios):
     def perfil_de(self, usuario):
         return usuario
 
+    def administradores(self):
+        return [u for u in self.usuarios if u.rol == "admin"]
+
 
 class PruebasServicioCuentas(SimpleTestCase):
     def setUp(self):
@@ -53,3 +56,20 @@ class PruebasServicioCuentas(SimpleTestCase):
     def test_la_validacion_de_contrasena_se_puede_inyectar(self):
         servicio = ServicioCuentas(self.repo, validar_contrasena=lambda clave, usuario: None)
         self.assertEqual(servicio.registrar("Ana", "a@b.ec", "1", "0991234567", "X").email, "a@b.ec")
+
+
+class PruebasCrearAdministrador(SimpleTestCase):
+    def setUp(self):
+        self.repo = RepositorioUsuariosMemoria()
+        self.servicio = ServicioCuentas(self.repo, validar_contrasena=lambda *a, **k: None)
+        self.jefe = self.repo.crear("Jefe", "jefe@t.ec", "x", "", "Importador", "admin")
+        self.criadero = self.repo.crear("Ana", "ana@t.ec", "x", "", "Criadero", "negociante")
+
+    def test_un_admin_crea_un_admin(self):
+        nuevo = self.servicio.crear_administrador(self.jefe, "Socio", "socio@t.ec", "clave-larga-1", "0991234567")
+        self.assertEqual(nuevo.rol, "admin")
+        self.assertEqual(len(self.servicio.administradores()), 2)
+
+    def test_un_criadero_no_puede_aunque_llame_al_servicio(self):
+        with self.assertRaises(ErrorValidacion):
+            self.servicio.crear_administrador(self.criadero, "Socio", "socio@t.ec", "clave-larga-1", "0991234567")

@@ -10,3 +10,7 @@ backend/comprobantes/
 __pycache__/
 *.pyc
 backend/db.sqlite3
+staticfiles/
+back/staticfiles/
+bd/respaldos/
+back/documentos/

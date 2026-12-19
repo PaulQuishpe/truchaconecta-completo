@@ -1,7 +1,22 @@
 import { esEmail } from "../../../../shared/dominio/validaciones";
 
-export type DatosLogin = { email: string; password: string };
-export type ErroresLogin = Partial<Record<keyof DatosLogin, string>>;
+/** Cómo dice ingresar la persona. NO da permisos: el rol real lo decide el servidor según la cuenta. */
+export type ModoIngreso = "criadero" | "admin";
+
+export type DatosLogin = { email: string; password: string; modo?: ModoIngreso };
+export type ErroresLogin = Partial<Record<"email" | "password" | "modo", string>>;
+
+/** ¿La cuenta corresponde a cómo eligió ingresar? (admin = importador; negociante = criadero) */
+export function modoCoincide(modo: ModoIngreso | undefined, rol: "admin" | "negociante"): boolean {
+  if (!modo) return true;
+  return modo === "admin" ? rol === "admin" : rol === "negociante";
+}
+
+export function mensajeModoIncorrecto(modo: ModoIngreso): string {
+  return modo === "admin"
+    ? "Esta cuenta es de criadero. Elige «Criadero» para ingresar."
+    : "Esta cuenta es de administrador. Elige «Administrador» para ingresar.";
+}
 
 export type DatosRegistro = {
   nombre: string;
@@ -52,4 +67,18 @@ export function limpiarRegistro(datos: DatosRegistro): DatosRegistro {
     telefono: datos.telefono.trim(),
     negocio: datos.negocio.trim(),
   };
+}
+
+/** Un administrador da de alta a otro (por ejemplo, un socio). No lleva «negocio»: es el importador. */
+export type DatosAdministrador = Omit<DatosRegistro, "negocio">;
+export type ErroresAdministrador = Partial<Record<keyof DatosAdministrador, string>>;
+
+export function validarAdministrador(datos: DatosAdministrador): ErroresAdministrador {
+  const { negocio: _sinNegocio, ...errores } = validarRegistro({ ...datos, negocio: "Importador" });
+  return errores;
+}
+
+export function limpiarAdministrador(datos: DatosAdministrador): DatosAdministrador {
+  const { negocio: _sinNegocio, ...limpios } = limpiarRegistro({ ...datos, negocio: "Importador" });
+  return limpios;
 }

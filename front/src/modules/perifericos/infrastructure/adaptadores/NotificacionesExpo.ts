@@ -7,6 +7,8 @@
  */
 import { Platform } from "react-native";
 
+import { notificacionesDisponibles } from "@/shared/entorno";
+
 import type { AvisoLocal, ProveedorNotificaciones } from "../../domain/ports";
 
 type ModuloNotificaciones = typeof import("expo-notifications");
@@ -16,6 +18,11 @@ let modulo: ModuloNotificaciones | null | undefined;
 /** Devuelve expo-notifications ya configurado, o null si no se puede usar en este teléfono. */
 function cargar(): ModuloNotificaciones | null {
   if (modulo !== undefined) return modulo;
+  // Expo Go en Android ya no trae expo-notifications: ni se intenta cargar (en el APK sí funciona).
+  if (!notificacionesDisponibles()) {
+    modulo = null;
+    return modulo;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Notifications = require("expo-notifications") as ModuloNotificaciones;

@@ -62,8 +62,27 @@ else:
 # En True muestra el detalle de los errores (solo para desarrollo, nunca en producción).
 DEBUG = os.getenv("DJANGO_DEBUG", "False") == "True"
 
+# HTTPS: detrás del túnel (Cloudflare) o de la plataforma de despliegue, el proxy avisa con
+# X-Forwarded-Proto que la petición original llegó cifrada.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Orígenes HTTPS de confianza para el panel /admin/ publicado (ej. https://xxxx.trycloudflare.com).
+CSRF_TRUSTED_ORIGINS = leer_lista("CSRF_TRUSTED_ORIGINS")
+if os.getenv("FORZAR_HTTPS", "False") == "True":
+    # Solo cuando la API ya se publica por HTTPS: redirige http -> https y marca las cookies seguras.
+    SECURE_SSL_REDIRECT = True
+    # La revisión de salud de la plataforma (Render) entra por HTTP interno: no se redirige.
+    SECURE_REDIRECT_EXEMPT = [r"^api/salud/$"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+
 # Direcciones desde las que se acepta llamar al servidor.
 ALLOWED_HOSTS = leer_lista("DJANGO_ALLOWED_HOSTS") or ["localhost", "127.0.0.1"]
+# En RENDER (nube) la plataforma pone sola su dirección pública, por ejemplo truchaconecta.onrender.com.
+RENDER_HOST = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 # En desarrollo se aceptan además la IP local (celular físico) y 10.0.2.2 (emulador de Android).
 if DEBUG or EJECUTANDO_PRUEBAS:
     ALLOWED_HOSTS += [ip_red_local(), "10.0.2.2", "testserver"]
@@ -90,13 +109,16 @@ INSTALLED_APPS = [
     # --- Nuestras aplicaciones (una por función del sistema) ---
     "apps.nucleo",  # Piezas compartidas: errores, traducción de fallos, imágenes, RLS.
     "apps.cuentas",  # Registro, login y perfil (negociante o administrador).
-    "apps.lotes",  # Lotes de ovas importados (CRUD del administrador + foto).
+    "apps.importaciones",  # Importaciones de ovas (historial del administrador + documentos).
+    "apps.lotes",  # Ventas de alevines (CRUD del administrador + foto).
     "apps.reservas",  # Reservas de cada negociante + comprobante de pago.
+    "apps.avisos",  # Avisos a los criaderos (bandeja en la app + notificaciones push).
 ]
 
 # Filtros por los que pasa cada petición HTTP antes de llegar al controlador (el orden importa).
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # Sirve /static/ sin Nginx (Docker, gunicorn).
     "corsheaders.middleware.CorsMiddleware",  # Debe ir antes de CommonMiddleware.
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -146,6 +168,18 @@ else:
             conn_health_checks=True,
         )
     }
+    # Compatible con el "pooler" de Neon/Supabase (PgBouncer): sin cursores del lado del servidor.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    # CONTRASEÑAS CON BCRYPT (guía final, sección 4): el primero de la lista cifra las claves nuevas.
+    # Los demás solo sirven para LEER claves antiguas; al iniciar sesión, Django las recifra con bcrypt.
+    # En la base se ve así: auth_user.password = "bcrypt_sha256$$2b$12$..."
+    PASSWORD_HASHERS = [
+        "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
+        "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+        "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+        "django.contrib.auth.hashers.Argon2PasswordHasher",
+        "django.contrib.auth.hashers.ScryptPasswordHasher",
+    ]
 
 # Tipo de clave primaria por defecto (Lote y Reserva definen la suya como UUID).
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -167,13 +201,24 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# "collectstatic" copia aquí los archivos de /admin/ y Swagger (los sirve WhiteNoise en Docker).
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Fotos de los lotes: se guardan en "media/" y se publican bajo /media/.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# En Docker (sin DEBUG) Django publica /media/ solo si SERVIR_MEDIA=True.
+SERVIR_MEDIA = os.getenv("SERVIR_MEDIA", "False") == "True"
 # Los comprobantes de pago son PRIVADOS: van a otra carpeta que NO se publica.
 # Solo se ven con un enlace firmado que vence en 1 hora.
 COMPROBANTES_ROOT = BASE_DIR / "comprobantes"
+# Documentos de las importaciones (PDF o foto): también PRIVADOS, solo el administrador.
+DOCUMENTOS_ROOT = BASE_DIR / "documentos"
+DOCUMENTO_MAX_BYTES = 5 * 1024 * 1024
+# Dónde se guardan fotos, comprobantes y documentos (ver apps/nucleo/archivos.py):
+#   "disco" -> las carpetas de arriba (Docker en tu PC, por defecto)
+#   "bd"    -> dentro de PostgreSQL (nube: Render borra su disco en cada reinicio)
+ALMACEN_ARCHIVOS = os.getenv("ALMACEN_ARCHIVOS", "disco").strip().lower()
 # Tamaño máximo de una foto (2 MB). El servidor NO confía en que la app ya la comprimió.
 FOTO_MAX_BYTES = 2 * 1024 * 1024
 # Tamaño máximo de un comprobante (5 MB).
@@ -197,7 +242,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     # LÍMITE DE INTENTOS: frena a quien prueba contraseñas. Al pasarse, la API responde 429.
     "DEFAULT_THROTTLE_RATES": {
-        "login": os.getenv("THROTTLE_LOGIN", "5/min"),
+        "login": os.getenv("THROTTLE_LOGIN", "10/min"),
         "registro": os.getenv("THROTTLE_REGISTRO", "10/min"),
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -221,10 +266,11 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "API TruchaConecta",
     "DESCRIPTION": (
         "Backend de la app móvil TruchaConecta: cuentas con JWT (acceso 15 min + refresh 7 días con "
-        "rotación), lotes de ovas con búsqueda, paginación y foto, y reservas privadas por negociante.\n\n"
+        "rotación), importaciones de ovas, ventas de alevines, reservas con prioridad, confirmación 15 días "
+        "antes, pagos, avisos push e historiales.\n\n"
         "**Cómo probar:** 1) `POST /api/auth/token/` 2) copia `access` 3) botón **Authorize**."
     ),
-    "VERSION": "2.0.0",
+    "VERSION": "3.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
@@ -238,6 +284,9 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
+# Notificaciones push con el servicio GRATUITO de Expo. False = solo bandeja de avisos (pruebas).
+ENVIAR_PUSH = os.getenv("ENVIAR_PUSH", "True") == "True" and not EJECUTANDO_PRUEBAS
+
 # Registro en consola de cada petición (método, ruta y código) para depurar en clase.
 LOGGING = {
     "version": 1,
@@ -245,3 +294,8 @@ LOGGING = {
     "handlers": {"consola": {"class": "logging.StreamHandler"}},
     "loggers": {"django.request": {"handlers": ["consola"], "level": "WARNING"}},
 }
+
+# WhiteNoise avisa si aún no existe staticfiles/ (se crea con collectstatic en Docker): no es un error.
+import warnings  # noqa: E402
+
+warnings.filterwarnings("ignore", message="No directory at", category=UserWarning)

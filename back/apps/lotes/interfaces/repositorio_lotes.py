@@ -31,6 +31,10 @@ class LectorLotes(ABC):
 
 class EscritorLotes(ABC):
     @abstractmethod
+    def siguiente_codigo(self, anio):
+        """ALV-<año>-<número siguiente con 3 dígitos>."""
+
+    @abstractmethod
     def crear(self, datos):
         """Inserta el lote y lo devuelve con su "disponible"."""
 

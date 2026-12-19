@@ -1,0 +1,76 @@
+# TruchaConecta · levanta TODO con un solo comando:   docker compose up --build
+#
+#   bd     PostgreSQL 17 (capa de datos)        -> puerto ${BD_PUERTO:-5433} del PC (pgAdmin / DBeaver)
+#   back   API Django + DRF + JWT (capa lógica) -> http://localhost:8000/api/docs/
+#   avisos recordatorio "Confirma tu reserva" (15 días antes), revisa cada hora
+#   tunel  HTTPS gratuito con Cloudflare        -> docker compose --profile https up
+#          (la dirección https://xxxx.trycloudflare.com aparece en: docker compose logs tunel)
+#
+# La app (capa front) se ejecuta aparte con Expo:  cd front && npx expo start
+# Todos los secretos se leen del archivo .env (no versionado). Créalo con:  python preparar_env.py
+
+services:
+  bd:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:?Falta el archivo .env - ejecuta python preparar_env.py}"
+      POSTGRES_USER: "${POSTGRES_USER:?Falta el archivo .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Falta el archivo .env}"
+      TZ: America/Guayaquil
+    volumes:
+      - datos_pg:/var/lib/postgresql/data
+      - ./bd/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${BD_PUERTO:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  back:
+    build: ./back
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@bd:5432/${POSTGRES_DB}
+      DB_SSL: "false"
+      SEED_DIR: /semilla
+      SERVIR_MEDIA: "True"
+    volumes:
+      - fotos:/app/media
+      - comprobantes:/app/comprobantes
+      - documentos:/app/documentos
+      - ./bd/seed:/semilla:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      bd:
+        condition: service_healthy
+
+  avisos:
+    build: ./back
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@bd:5432/${POSTGRES_DB}
+      DB_SSL: "false"
+    # Espera a que "back" termine las migraciones y luego revisa cada hora.
+    entrypoint: ["sh", "-c", "sleep 40; while true; do python manage.py enviar_recordatorios; sleep 3600; done"]
+    depends_on:
+      - back
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["https"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://back:8000
+    depends_on:
+      - back
+
+volumes:
+  datos_pg:
+  fotos:
+  comprobantes:
+  documentos:

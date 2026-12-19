@@ -18,6 +18,17 @@ class RegistroSerializer(serializers.Serializer):
     negocio = serializers.CharField(min_length=2, max_length=120, error_messages={"min_length": "Escribe el nombre de tu negocio o criadero."})
 
 
+class AdministradorSerializer(serializers.Serializer):
+    """Datos para que un administrador cree OTRO administrador (no lleva «negocio»: es el importador)."""
+
+    nombre = serializers.CharField(min_length=3, max_length=120, error_messages={"min_length": "El nombre debe tener al menos 3 caracteres."})
+    email = serializers.EmailField(max_length=150, error_messages={"invalid": "Escribe un correo válido."})
+    password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+    telefono = serializers.CharField(
+        validators=[RegexValidator(r"^\d{7,15}$", "El teléfono debe tener entre 7 y 15 dígitos.")]
+    )
+
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.CharField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)

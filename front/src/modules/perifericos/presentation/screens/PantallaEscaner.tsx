@@ -6,14 +6,13 @@
  *  2. CameraView muestra la vista previa y llama a onBarcodeScanned VARIAS veces por segundo
  *     mientras el código esté a la vista. Por eso se usa un "seguro" (useRef) que procesa
  *     solo la primera lectura.
- *  3. interpretarCodigo (lógica pura) decide: abrir un lote o buscar el texto.
+ *  3. interpretarCodigo (lógica pura) decide: abrir una venta o buscar el texto.
  */
 import { CameraView, useCameraPermissions, type BarcodeScanningResult, type BarcodeType } from "expo-camera";
 import { useRouter } from "expo-router";
 import { useRef } from "react";
 import { Image, Linking, StyleSheet, Text, View } from "react-native";
 
-import { useAuth } from "@/modules/auth/presentation/AuthContext";
 import { Boton } from "@/shared/components/Boton";
 import { colores } from "@/shared/theme/colores";
 import { imagenes } from "@/shared/theme/imagenes";
@@ -26,7 +25,6 @@ const TIPOS: BarcodeType[] = ["qr", "ean13", "ean8", "upc_a", "code128", "code39
 
 export function PantallaEscaner() {
   const router = useRouter();
-  const { esAdmin } = useAuth();
   const [permiso, pedirPermiso] = useCameraPermissions();
   // useRef (y no useState): el seguro debe cambiar AL INSTANTE, sin esperar un nuevo render.
   const leido = useRef(false);
@@ -38,10 +36,10 @@ export function PantallaEscaner() {
     leido.current = true;
     void haptico.exito(); // vibración: confirma la lectura
 
-    if (codigo.tipo === "lote") {
-      // replace (no push): al pulsar Atrás no se vuelve al escáner.
-      if (esAdmin) router.replace({ pathname: "/lotes/[id]", params: { id: codigo.id } });
-      else router.replace({ pathname: "/reservas/nueva", params: { loteId: codigo.id } });
+    if (codigo.tipo === "venta") {
+      // replace (no push): al pulsar Atrás no se vuelve al escáner. La misma ruta sirve a los dos
+      // roles: el criadero ve el detalle para reservar y el administrador el panel de la venta.
+      router.replace({ pathname: "/ventas/[id]", params: { id: codigo.id } });
     } else {
       router.replace({ pathname: "/", params: { buscar: codigo.texto } });
     }
@@ -73,7 +71,7 @@ export function PantallaEscaner() {
     <View style={styles.pantalla}>
       <CameraView style={styles.camara} facing="back" barcodeScannerSettings={{ barcodeTypes: TIPOS }} onBarcodeScanned={alEscanear} />
       <View style={styles.pie}>
-        <Text style={styles.ayuda}>Apunta al QR de un lote (truchaconecta://lote/…) o a un código de barras.</Text>
+        <Text style={styles.ayuda}>Apunta al QR de una venta (truchaconecta://venta/…) o a un código de barras.</Text>
         <Boton titulo="Cancelar" variante="borde" onPress={() => router.back()} />
       </View>
     </View>

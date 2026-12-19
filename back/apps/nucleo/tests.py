@@ -45,3 +45,31 @@ class PruebasNucleo(SimpleTestCase):
         self.assertEqual(manejar_errores(Conflicto(), {}).status_code, 409)
         respuesta = manejar_errores(ErrorValidacion({"password": ["Muy corta."]}), {})
         self.assertEqual((respuesta.status_code, respuesta.data), (400, {"password": ["Muy corta."]}))
+
+
+class PruebasAlmacenBaseDatos(__import__("django.test", fromlist=["TestCase"]).TestCase):
+    """Archivos dentro de PostgreSQL (nube): guardar, leer, existe, borrar y protección contra "../"."""
+
+    def test_guarda_lee_y_borra(self):
+        from django.core.files.base import ContentFile
+
+        from apps.nucleo.archivos import AlmacenBaseDatos
+
+        almacen = AlmacenBaseDatos(prefijo="fotos", base_url="/media/")
+        nombre = almacen.save("lotes/a.jpg", ContentFile(b"hola"))
+        self.assertTrue(almacen.exists(nombre))
+        self.assertEqual((almacen.open(nombre).read(), almacen.size(nombre)), (b"hola", 4))
+        self.assertEqual(almacen.url(nombre), "/media/lotes/a.jpg")
+        self.assertNotEqual(almacen.save("lotes/a.jpg", ContentFile(b"otro")), nombre)  # no pisa el anterior
+        almacen.delete(nombre)
+        self.assertFalse(almacen.exists(nombre))
+
+    def test_no_permite_salir_de_su_almacen(self):
+        from django.core.exceptions import SuspiciousFileOperation
+
+        from apps.nucleo.archivos import AlmacenBaseDatos
+
+        almacen = AlmacenBaseDatos(prefijo="comprobantes")
+        self.assertFalse(almacen.exists("../documentos/x.pdf"))
+        with self.assertRaises(SuspiciousFileOperation):
+            almacen.open("../documentos/x.pdf")

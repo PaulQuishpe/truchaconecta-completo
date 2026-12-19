@@ -1,6 +1,6 @@
 """Repositorio real de lotes: cumple el contrato con el ORM de Django sobre Supabase."""
 from django.db.models import F, Q, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Greatest
 
 from apps.lotes.interfaces import RepositorioLotes
 from apps.lotes.models import Lote
@@ -8,9 +8,14 @@ from apps.nucleo.persistencia import traducir_errores
 
 
 def _con_disponible():
-    """Consulta base: cada lote trae "disponible" = total - lo reservado (sin canceladas)."""
+    """Consulta base: cada venta trae "reservado" (sin canceladas) y "disponible" = total - reservado.
+
+    Si por mortalidad el total bajó de lo reservado, disponible queda en 0 (nunca negativo).
+    """
     reservado = Coalesce(Sum("reservas__cantidad", filter=~Q(reservas__estado="cancelada")), Value(0))
-    return Lote.objects.annotate(disponible=F("cantidad_total") - reservado)
+    return Lote.objects.select_related("importacion").annotate(
+        reservado=reservado, disponible=Greatest(F("cantidad_total") - reservado, Value(0))
+    )
 
 
 class RepositorioLotesDjango(RepositorioLotes):
@@ -19,7 +24,10 @@ class RepositorioLotesDjango(RepositorioLotes):
             consulta = _con_disponible()
             if texto:
                 # icontains = "contiene", sin distinguir mayúsculas. Q combina con OR (|).
-                consulta = consulta.filter(Q(codigo__icontains=texto) | Q(producto__icontains=texto))
+                consulta = consulta.filter(
+                    Q(codigo__icontains=texto) | Q(producto__icontains=texto) | Q(talla__icontains=texto)
+                    | Q(importacion__pais__icontains=texto)
+                )
             if estado:
                 consulta = consulta.filter(estado=estado)
             # list() obliga a ejecutar la consulta aquí, dentro del control de errores.
@@ -48,7 +56,16 @@ class RepositorioLotesDjango(RepositorioLotes):
             reservas = lote.reservas.exclude(estado="cancelada")
             if excluir_reserva_id:
                 reservas = reservas.exclude(id=excluir_reserva_id)
-            return lote.cantidad_total - (reservas.aggregate(total=Sum("cantidad"))["total"] or 0)
+            return max(0, lote.cantidad_total - (reservas.aggregate(total=Sum("cantidad"))["total"] or 0))
+
+    def siguiente_codigo(self, anio):
+        with traducir_errores():
+            prefijo = f"ALV-{anio}-"
+            numeros = [
+                int(c.rsplit("-", 1)[1]) for c in Lote.objects.filter(codigo__startswith=prefijo).values_list("codigo", flat=True)
+                if c.rsplit("-", 1)[1].isdigit()
+            ]
+            return f"{prefijo}{(max(numeros, default=0) + 1):03d}"
 
     def crear(self, datos):
         with traducir_errores():

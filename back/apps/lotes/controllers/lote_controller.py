@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from apps.cuentas.permisos import EsAdministradorOSoloLectura
 from apps.lotes.contenedor import construir_servicio_lotes
 from apps.lotes.serializers import FotoBase64Serializer, FotoSerializer, LoteSerializer
+from apps.nucleo.actor import actor_de
 from apps.nucleo.imagenes import ImagenInvalida, imagen_desde_base64
 
 
@@ -35,29 +36,33 @@ class ControladorBaseLotes(GenericAPIView):
 class ControladorColeccionLotes(ControladorBaseLotes):
     @extend_schema(
         parameters=[
-            OpenApiParameter("search", OpenApiTypes.STR, description="Busca en código y producto."),
-            OpenApiParameter("estado", OpenApiTypes.STR, description="planificado, en_transito, recibido o distribuido."),
+            OpenApiParameter("search", OpenApiTypes.STR, description="Busca en código, producto, talla y país."),
+            OpenApiParameter("estado", OpenApiTypes.STR, description="abierta o cerrada (los criaderos solo ven abiertas)."),
             OpenApiParameter("page", OpenApiTypes.INT, description="Número de página (20 por página). Sin page: arreglo completo."),
         ],
         operation_id="lotes_listar",
-        tags=["Lotes"],
+        tags=["Ventas de alevines"],
     )
     def get(self, request):
         """READ: con ?page devuelve {count, next, previous, results} de 20 en 20; sin page, el arreglo."""
-        lotes = self.servicio.listar(texto=request.query_params.get("search"), estado=request.query_params.get("estado"))
+        lotes = self.servicio.listar(
+            texto=request.query_params.get("search"),
+            estado=request.query_params.get("estado"),
+            solo_abiertas=not actor_de(request.user).es_admin,
+        )
         if "page" not in request.query_params:
             return Response(self.get_serializer(lotes, many=True).data)
         pagina = self.paginate_queryset(lotes)
         return self.get_paginated_response(self.get_serializer(pagina, many=True).data)
 
-    @extend_schema(tags=["Lotes"])
+    @extend_schema(tags=["Ventas de alevines"])
     def post(self, request):
-        """CREATE (solo administrador): 201, o 409 si el código ya existe."""
+        """Publica una venta (solo administrador): 201 y aviso a los criaderos; 409 si el código ya existe."""
         lote = self.servicio.crear(self.validar())
         return Response(self.get_serializer(lote).data, status=status.HTTP_201_CREATED)
 
 
-@extend_schema(tags=["Lotes"])
+@extend_schema(tags=["Ventas de alevines"])
 class ControladorLote(ControladorBaseLotes):
     def get(self, request, lote_id):
         return Response(self.get_serializer(self.servicio.obtener(lote_id)).data)
@@ -81,7 +86,7 @@ class ControladorLote(ControladorBaseLotes):
 @extend_schema(
     request={"multipart/form-data": FotoSerializer, "application/json": FotoBase64Serializer},
     responses=LoteSerializer,
-    tags=["Lotes"],
+    tags=["Ventas de alevines"],
 )
 class ControladorFotoLote(ControladorBaseLotes):
     """POST /api/lotes/<id>/foto/ -> sube la foto del lote (JPG/PNG, máximo 2 MB).

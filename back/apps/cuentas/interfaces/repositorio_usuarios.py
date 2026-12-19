@@ -14,3 +14,7 @@ class RepositorioUsuarios(ABC):
     @abstractmethod
     def perfil_de(self, usuario):
         """Devuelve el perfil del usuario (lo crea si un superusuario antiguo no tenía)."""
+
+    @abstractmethod
+    def administradores(self):
+        """Perfiles con rol de administrador, ordenados por nombre."""

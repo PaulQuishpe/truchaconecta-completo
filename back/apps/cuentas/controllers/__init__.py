@@ -1,4 +1,5 @@
 from apps.cuentas.controllers.cuentas_controller import (
+    ControladorAdministradores,
     ControladorLogin,
     ControladorLogout,
     ControladorPerfil,
@@ -6,4 +7,4 @@ from apps.cuentas.controllers.cuentas_controller import (
     ControladorRegistro,
 )
 
-__all__ = ["ControladorLogin", "ControladorLogout", "ControladorPerfil", "ControladorRefrescar", "ControladorRegistro"]
+__all__ = ["ControladorAdministradores", "ControladorLogin", "ControladorLogout", "ControladorPerfil", "ControladorRefrescar", "ControladorRegistro"]

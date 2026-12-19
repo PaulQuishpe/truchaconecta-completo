@@ -1,0 +1,56 @@
+# ============================================================================
+# TruchaConecta en la NUBE (Render, plan gratuito) — "Blueprint" de Render.
+# En render.com: New + > Blueprint > elige este repositorio. Render lee este archivo y crea el servicio.
+#
+# La base de datos NO va en Render (la gratuita vence a los 30 días): va en Neon (gratis, sin vencer).
+# Pega la cadena de conexión de Neon en DATABASE_URL cuando Render la pida.
+# ============================================================================
+services:
+  - type: web
+    name: truchaconecta-api
+    runtime: docker
+    plan: free
+    region: virginia            # la más cercana a Ecuador
+    rootDir: back
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salud/
+    autoDeploy: true            # cada "git push" a main vuelve a publicar el servidor
+    envVars:
+      # --- Base de datos (Neon) ---
+      - key: DATABASE_URL
+        sync: false             # Render te la pide al crear: pega la de Neon
+      - key: DB_SSL
+        value: "true"
+      # --- Django ---
+      - key: DJANGO_SECRET_KEY
+        generateValue: true     # Render crea una clave aleatoria
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: FORZAR_HTTPS
+        value: "True"
+      - key: CORS_ALLOWED_ORIGINS
+        value: ""
+      # Archivos (fotos, comprobantes, documentos) dentro de PostgreSQL: el disco de Render se borra.
+      - key: ALMACEN_ARCHIVOS
+        value: bd
+      # --- Administrador inicial ---
+      - key: ADMIN_NOMBRE
+        value: Importador TruchaConecta
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Sin datos de ejemplo: la app empieza vacía.
+      - key: CARGAR_DEMO
+        value: "False"
+      # --- Avisos ---
+      - key: ENVIAR_PUSH
+        value: "True"
+      # Código secreto para /api/avisos/recordatorios/ (cópialo a GitHub > Settings > Secrets).
+      - key: RECORDATORIOS_TOKEN
+        generateValue: true
+      # --- Seguridad del inicio de sesión ---
+      - key: LOGIN_MAX_INTENTOS
+        value: "5"
+      - key: LOGIN_BLOQUEO_MINUTOS
+        value: "15"

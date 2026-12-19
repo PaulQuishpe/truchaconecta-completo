@@ -1,22 +1,28 @@
-import { ActualizarReserva } from "./application/usecases/ActualizarReserva";
-import { CrearReserva } from "./application/usecases/CrearReserva";
-import { EliminarReserva } from "./application/usecases/EliminarReserva";
-import { ObtenerReservaPorId } from "./application/usecases/ObtenerReservaPorId";
-import { ObtenerReservas } from "./application/usecases/ObtenerReservas";
-import { ObtenerUrlComprobante } from "./application/usecases/ObtenerUrlComprobante";
-import { SubirComprobante } from "./application/usecases/SubirComprobante";
-import { ComprobanteStorageApi } from "./infrastructure/repositories/ComprobanteStorageApi";
-import { ReservaRepositoryApi } from "./infrastructure/repositories/ReservaRepositoryApi";
+import {
+  AdjuntarComprobante,
+  CambiarCantidad,
+  CambiarEstado,
+  CancelarReserva,
+  ConfirmarReserva,
+  ObtenerReserva,
+  ObtenerReservas,
+  OrdenDeEntrega,
+  RegistrarPago,
+  Reservar,
+  VerComprobante,
+} from "./application/casosDeUso";
+import { ReservaRepositoryApi } from "./infrastructure/ReservaRepositoryApi";
 
-// Único lugar donde se decide qué implementaciones concretas se usan.
-// Antes: ...Supabase  ·  Ahora: el servidor propio.
 const repositorio = new ReservaRepositoryApi();
-const almacen = new ComprobanteStorageApi();
 
-export const crearReserva = new CrearReserva(repositorio);
-export const actualizarReserva = new ActualizarReserva(repositorio);
 export const obtenerReservas = new ObtenerReservas(repositorio);
-export const obtenerReservaPorId = new ObtenerReservaPorId(repositorio);
-export const eliminarReserva = new EliminarReserva(repositorio);
-export const subirComprobante = new SubirComprobante(repositorio, almacen);
-export const obtenerUrlComprobante = new ObtenerUrlComprobante(almacen);
+export const obtenerReserva = new ObtenerReserva(repositorio);
+export const reservar = new Reservar(repositorio);
+export const cambiarCantidad = new CambiarCantidad(repositorio);
+export const cancelarReserva = new CancelarReserva(repositorio);
+export const confirmarReserva = new ConfirmarReserva(repositorio);
+export const registrarPago = new RegistrarPago(repositorio);
+export const cambiarEstado = new CambiarEstado(repositorio);
+export const ordenDeEntrega = new OrdenDeEntrega(repositorio);
+export const adjuntarComprobante = new AdjuntarComprobante(repositorio);
+export const verComprobante = new VerComprobante(repositorio);

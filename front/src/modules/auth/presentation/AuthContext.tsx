@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { alExpirarSesion } from "@/core/api/clienteApi";
+import { registrarCelular } from "@/modules/avisos/composicion";
 
 import type { Perfil } from "../domain/entities/Perfil";
 import type { DatosLogin, DatosRegistro } from "../domain/rules/validarAuth";
@@ -43,6 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setCargando(false));
   }, []);
 
+  // Con sesión iniciada, el celular se registra para recibir notificaciones push
+  // (nuevas ventas y "Confirma tu reserva"). Si no se puede, queda la bandeja de avisos.
+  useEffect(() => {
+    if (perfil) void registrarCelular.ejecutar();
+  }, [perfil]);
+
   // Semana 6: si el refresh también venció, el cliente HTTP avisa y se vuelve al login.
   // Stack.Protected se encarga de cambiar de pantalla al quedar "perfil" en null.
   useEffect(() => alExpirarSesion(() => setPerfil(null)), []);
@@ -66,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function cerrarSesion() {
+    await registrarCelular.olvidar(); // este celular deja de recibir avisos de esta cuenta
     await casoCerrarSesion.ejecutar();
     setPerfil(null);
   }

@@ -1,23 +1,27 @@
 """Errores propios del módulo de reservas."""
-from apps.nucleo.excepciones import AccesoDenegado, NoEncontrado, ReglaIncumplida
+from apps.nucleo.excepciones import AccesoDenegado, ErrorValidacion, NoEncontrado, ReglaIncumplida
 
 
 class ReservaNoEncontrada(NoEncontrado):
-    """No existe O es de otro negociante: a propósito no se distingue (no se filtra información)."""
+    """No existe O es de otro criadero: a propósito no se distingue (no se filtra información)."""
 
     mensaje = "La reserva no existe."
 
 
 class SinOvasSuficientes(ReglaIncumplida):
-    mensaje = "No hay ovas suficientes disponibles en el lote."
+    mensaje = "No hay alevines suficientes disponibles en esta venta."
+
+
+class VentaCerrada(ReglaIncumplida):
+    mensaje = "Esta venta ya no recibe reservas."
 
 
 class ReservaNoEditable(ReglaIncumplida):
-    mensaje = "Solo se pueden modificar reservas pendientes."
+    mensaje = "Solo puedes cambiar o cancelar tu reserva mientras no la confirmes."
 
 
 class FaltaComprobante(ReglaIncumplida):
-    mensaje = "No se puede confirmar la reserva sin el comprobante de pago."
+    mensaje = "Con transferencia o anticipo, adjunta primero el comprobante de pago."
 
 
 class ComprobanteInvalido(ReglaIncumplida):
@@ -30,3 +34,17 @@ class EliminacionNoPermitida(AccesoDenegado):
 
 class ComprobanteAjeno(AccesoDenegado):
     mensaje = "No tienes acceso a este comprobante."
+
+
+class CantidadBajoMinimo(ErrorValidacion):
+    def __init__(self, minimo):
+        super().__init__({"cantidad": [f"El mínimo por reserva es {minimo:,} alevines.".replace(",", ".")]})
+
+
+class EstadoNoPermitido(ReglaIncumplida):
+    mensaje = "Ese cambio de estado no está permitido."
+
+
+class PagoInvalido(ErrorValidacion):
+    def __init__(self, mensaje):
+        super().__init__({"monto": [mensaje]})

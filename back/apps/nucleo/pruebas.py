@@ -40,3 +40,34 @@ class PruebaApi(APITestCase):
 
     def salir(self):
         self.client.credentials()
+
+
+def crear_importacion(**cambios):
+    """Una importación de ejemplo directamente en la base (para preparar pruebas)."""
+    from datetime import date
+    from decimal import Decimal
+
+    from apps.importaciones.models import Importacion
+
+    datos = {
+        "codigo": "IMP-2026-01", "pais": "Dinamarca", "proveedor": "AquaSearch", "fecha_llegada": date(2026, 10, 15),
+        "cantidad_ovas": 150000, "alevines_obtenidos": 125000, "costo": Decimal("6750.00"), "certificado": "DK-2026-881",
+    }
+    datos.update(cambios)
+    return Importacion.objects.create(**datos)
+
+
+def crear_venta(importacion=None, **cambios):
+    """Una venta de alevines de ejemplo directamente en la base."""
+    from datetime import date
+    from decimal import Decimal
+
+    from apps.lotes.models import Lote
+
+    datos = {
+        "codigo": "ALV-2027-001", "importacion": importacion or crear_importacion(), "talla": "3-5 cm",
+        "cantidad_total": 50000, "cantidad_minima": 1000, "precio_unitario": Decimal("0.15"),
+        "fecha_entrega": date(2027, 2, 1), "punto_retiro": "Bodega Papallacta km 3",
+    }
+    datos.update(cambios)
+    return Lote.objects.create(**datos)

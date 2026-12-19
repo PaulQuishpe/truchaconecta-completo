@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 
 class RepositorioReservas(ABC):
     @abstractmethod
-    def listar(self, usuario_id=None):
-        """Reservas de ese usuario; con None, todas (administrador)."""
+    def listar(self, usuario_id=None, lote_id=None):
+        """Reservas de ese usuario (o de esa venta); con None, todas (administrador)."""
 
     @abstractmethod
     def obtener_por_id(self, reserva_id):
@@ -27,6 +27,22 @@ class RepositorioReservas(ABC):
     def guardar_comprobante(self, reserva, ruta):
         """Asocia la ruta del comprobante a la reserva."""
 
+    @abstractmethod
+    def activas_de_venta(self, lote_id):
+        """Reservas NO canceladas de una venta (el servicio las ordena por prioridad)."""
+
+    @abstractmethod
+    def entregadas_de(self, usuario_id, anio):
+        """Compras ENTREGADAS de un criadero en ese año (historial de compras)."""
+
+    @abstractmethod
+    def resumen_ventas(self, desde, hasta, usuario_id=None):
+        """Cifras por venta (vendidos, entregados, cobrado, saldo) e importaciones del periodo."""
+
+    @abstractmethod
+    def criaderos(self):
+        """Lista de criaderos (id, nombre, negocio) para el filtro del historial."""
+
 
 class AlmacenComprobantes(ABC):
     """Dónde se guardan las imágenes de los comprobantes (carpeta PRIVADA)."""
@@ -40,5 +56,5 @@ class AlmacenComprobantes(ABC):
         """True si el archivo existe."""
 
     @abstractmethod
-    def ruta_en_disco(self, ruta):
-        """Ruta absoluta para enviarlo (sin permitir salir de la carpeta con "../")."""
+    def abrir(self, ruta):
+        """Archivo abierto para enviarlo (sin permitir salir de la carpeta con "../")."""

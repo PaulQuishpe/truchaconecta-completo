@@ -20,7 +20,15 @@ class RepositorioUsuariosDjango(RepositorioUsuarios):
             # create_user CIFRA la contraseña (nunca se guarda en texto plano).
             usuario = get_user_model().objects.create_user(username=email, email=email, password=password)
             Perfil.objects.create(usuario=usuario, nombre=nombre, telefono=telefono, negocio=negocio, rol=rol)
+            if rol == Perfil.Rol.ADMIN:
+                # Puede entrar también al panel /admin/ de Django (pero no es superusuario).
+                usuario.is_staff = True
+                usuario.save(update_fields=["is_staff"])
             return usuario
+
+    def administradores(self):
+        with traducir_errores():
+            return list(Perfil.objects.select_related("usuario").filter(rol=Perfil.Rol.ADMIN).order_by("nombre"))
 
     def perfil_de(self, usuario):
         with traducir_errores():

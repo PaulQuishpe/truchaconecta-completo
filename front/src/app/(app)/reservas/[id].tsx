@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { FormularioReservaScreen } from "@/modules/reservas/presentation/screens/FormularioReservaScreen";
+import { DetalleReservaScreen } from "@/modules/reservas/presentation/screens/DetalleReservaScreen";
 
-export default function VerReserva() {
+export default function Reserva() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <FormularioReservaScreen id={id} />;
+  return <DetalleReservaScreen id={id} />;
 }
