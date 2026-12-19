@@ -14,7 +14,7 @@ services:
     rootDir: back
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/salud/
-    autoDeploy: true            # cada "git push" a main vuelve a publicar el servidor
+    autoDeployTrigger: commit            # cada "git push" a main vuelve a publicar el servidor
     envVars:
       # --- Base de datos (Neon) ---
       - key: DATABASE_URL
