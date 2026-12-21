@@ -31,9 +31,23 @@ Programación Móvil · Instituto Superior Tecnológico Yavirac · Período 2026
 
 | Integrante | Rol |
 |---|---|
-| (nombre 1) | Coordinación · back |
-| (nombre 2) | front · recursos nativos |
-| (nombre 3) | bd · pruebas · APK · documentación |
+| Bryan Paul Carrión Ceballos | App (front) · documentación |
+| Marlon Joel Moreno Gualotuña | Video · pruebas |
+| Paul Alexander Quishpe Correa | API (back) · base de datos · despliegue en la nube |
+
+**Equipo 1 · TruchaConecta**
+
+## Probar sin instalar nada (nube)
+
+| Qué | Dónde |
+|---|---|
+| APK para Android (v1.1.0) | <https://github.com/PaulQuishpe/truchaconecta-completo/releases/tag/v1.1.0> |
+| API publicada por HTTPS | <https://truchaconecta-api.onrender.com/api/salud/> · Swagger: <https://truchaconecta-api.onrender.com/api/docs/> |
+| Administrador de prueba | `admin1@truchaconecta.ec` / `trucha12345` |
+| Criadero de prueba | Crear una cuenta desde la app: **🐟 Criadero → Crea tu cuenta** |
+
+El servidor gratuito se duerme tras 15 minutos sin uso: la primera vez la app puede tardar hasta
+un minuto en responder mientras se despierta (lo avisa en pantalla).
 
 ## Estructura por capas
 
